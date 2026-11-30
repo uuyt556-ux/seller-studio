@@ -125,6 +125,7 @@
     empty.style.display = 'none';
     fitPreview();
     document.getElementById('d-png').disabled = false;
+    document.getElementById('d-jpg').disabled = false;
     document.getElementById('d-copy-html').disabled = false;
     document.getElementById('d-dl-html').disabled = false;
   }
@@ -557,21 +558,31 @@
     return canvas;
   }
 
-  function downloadPNG() {
+  function downloadImage(kind) {
     if (!D.data) { SB.toast('먼저 상세페이지를 생성해 주세요.', 'err'); return; }
     try {
       const canvas = renderCanvas();
       if (!canvas) throw new Error('렌더링 실패');
-      const name = U.safeName(D.input.name, 'detail') + '_상세페이지.png';
+      const base = U.safeName(D.input.name, 'detail') + '_상세페이지';
+      if (kind === 'jpg') {
+        canvas.toBlob(blob => {
+          if (!blob) { SB.toast('JPG 생성에 실패했습니다.', 'err'); return; }
+          U.download(blob, base + '.jpg');
+          SB.toast('가벼운 JPG를 저장했습니다 (' + (blob.size / 1048576).toFixed(1) + 'MB)', 'ok', 4000);
+        }, 'image/jpeg', 0.92);
+        return;
+      }
       canvas.toBlob(blob => {
         if (!blob) { SB.toast('PNG 생성에 실패했습니다.', 'err'); return; }
-        U.download(blob, name);
-        SB.toast('상세페이지 PNG를 저장했습니다 (' + canvas.width + '×' + canvas.height + 'px)', 'ok', 4200);
+        U.download(blob, base + '.png');
+        SB.toast('상세페이지 PNG를 저장했습니다 (' + canvas.width + '×' + canvas.height + 'px, ' + (blob.size / 1048576).toFixed(1) + 'MB)', 'ok', 4200);
       }, 'image/png');
     } catch (e) {
-      SB.toast('PNG 생성 실패: ' + (e.message || e), 'err', 5000);
+      SB.toast('이미지 생성 실패: ' + (e.message || e), 'err', 5000);
     }
   }
+
+  function downloadPNG() { downloadImage('png'); }
 
   /* ================= HTML 내보내기 ================= */
   function exportCSS() {
@@ -684,6 +695,7 @@
     document.getElementById('d-sample').addEventListener('click', () => fillSample(false));
     document.getElementById('d-gen').addEventListener('click', generate);
     document.getElementById('d-png').addEventListener('click', downloadPNG);
+    document.getElementById('d-jpg').addEventListener('click', () => downloadImage('jpg'));
     document.getElementById('d-copy-html').addEventListener('click', copyHTML);
     document.getElementById('d-dl-html').addEventListener('click', downloadHTML);
 
