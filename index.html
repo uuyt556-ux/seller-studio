@@ -64,6 +64,7 @@
           <div class="hero-actions">
             <button class="btn btn-primary" type="button" data-goto="shorts">🎬 쇼츠 만들기</button>
             <button class="btn btn-ghost" type="button" data-goto="detail">🛒 상세페이지 만들기</button>
+            <button class="btn btn-ghost" type="button" data-goto="prompt">📘 프롬프트북 · 30일 미션</button>
             <button class="btn btn-ghost" type="button" data-open-key>🔑 내 API 키 연결</button>
           </div>
           <div class="hero-note">
@@ -99,6 +100,7 @@
         <button class="tab" role="tab" id="tab-shorts" aria-selected="true" aria-controls="panel-shorts" data-tab="shorts"><span class="num">1</span>쇼츠 자동 제작기</button>
         <button class="tab" role="tab" id="tab-detail" aria-selected="false" aria-controls="panel-detail" data-tab="detail"><span class="num">2</span>상세페이지 &amp; SEO</button>
         <button class="tab" role="tab" id="tab-guide" aria-selected="false" aria-controls="panel-guide" data-tab="guide"><span class="num">3</span>사용 가이드 · 이용권</button>
+        <button class="tab" role="tab" id="tab-prompt" aria-selected="false" aria-controls="panel-prompt" data-tab="prompt"><span class="num">4</span>프롬프트북 · 30일 미션</button>
       </nav>
     </div>
   </div>
@@ -106,6 +108,7 @@
   <!-- ================= 패널 1 : 쇼츠 ================= -->
   <section class="panel active" id="panel-shorts" role="tabpanel" aria-labelledby="tab-shorts">
     <div class="wrap">
+      <div class="prompt-note panel-note" id="s-prompt-note" hidden></div>
       <div class="studio-grid">
 
         <!-- 입력 -->
@@ -246,6 +249,7 @@
   <!-- ================= 패널 2 : 상세페이지 ================= -->
   <section class="panel" id="panel-detail" role="tabpanel" aria-labelledby="tab-detail">
     <div class="wrap">
+      <div class="prompt-note panel-note" id="d-prompt-note" hidden></div>
       <div class="studio-grid">
         <div>
           <div class="card">
@@ -454,6 +458,66 @@
       </div>
     </div>
   </section>
+
+  <!-- ================= 패널 4 : 프롬프트북 · 30일 미션 ================= -->
+  <section class="panel" id="panel-prompt" role="tabpanel" aria-labelledby="tab-prompt">
+    <div class="wrap">
+
+      <div class="pb-hero">
+        <div class="pb-hero-txt">
+          <span class="eyebrow">PLAYBOOK · 업종별 프롬프트 + 30일 미션</span>
+          <h2>복붙하면 바로 팔리는 카피, 30일이면 굴러가는 루틴</h2>
+          <p class="lead">
+            업종별 프롬프트 24개와 쇼츠 훅 30선을 그대로 복사해 ChatGPT·Gemini에 붙여넣으세요.
+            첫 30일 실행 미션을 하나씩 체크하면, 쇼츠 3편·상세페이지 2편이 남고 주 3회 루틴이 손에 붙습니다.
+          </p>
+        </div>
+        <div class="pb-summary">
+          <div class="pb-tile"><small>프롬프트</small><b>54개</b><span>업종 24 + 훅 30</span></div>
+          <div class="pb-tile"><small>업종</small><b>4종</b><span>농수산·뷰티·생활·디지털</span></div>
+          <div class="pb-tile"><small>완료 미션</small><b id="pb-tile-done">0/30</b><span>클릭으로 체크</span></div>
+          <div class="pb-tile gold"><small>진행률</small><b id="pb-tile-pct">0%</b><span>이 브라우저에 저장</span></div>
+        </div>
+      </div>
+
+      <!-- 30일 미션 -->
+      <div class="card">
+        <div class="card-head">
+          <span class="step">1</span><h2>첫 30일 셀러 실행 미션</h2>
+          <span class="hint">체크는 이 브라우저(localStorage)에 저장됩니다</span>
+        </div>
+        <div class="pb-progress">
+          <div class="pb-progress-top"><b id="pb-prog-text">0 / 30 완료</b><span id="pb-prog-pct">0%</span></div>
+          <div class="progress"><i id="pb-prog" style="width:0%"></i></div>
+        </div>
+        <div class="pb-next" id="pb-next"></div>
+        <div class="pb-missions" id="pb-missions"></div>
+        <div class="action-bar">
+          <button class="btn btn-ghost btn-sm" type="button" id="pb-reset">진행률 초기화</button>
+          <span class="action-note" style="margin:0">D1 · D3 · D7 · D30은 핵심 마일스톤입니다. 하루 10~20분이면 끝납니다.</span>
+        </div>
+      </div>
+
+      <!-- 프롬프트북 -->
+      <div class="card">
+        <div class="card-head">
+          <span class="step">2</span><h2>업종별 복붙 프롬프트북 · 쇼츠 훅 30선</h2>
+          <span class="hint" id="pb-count">불러오는 중…</span>
+        </div>
+        <div class="pb-toolbar">
+          <div class="pb-filters" id="pb-filters"></div>
+          <input class="input pb-search" id="pb-search" type="search" placeholder="🔍 검색 (예: 감귤, 사이즈, 후기, 가격)" autocomplete="off">
+        </div>
+        <div class="pb-list" id="pb-list"></div>
+        <div class="callout blue" style="margin-top:16px">
+          복사한 프롬프트는 ChatGPT·Gemini에 그대로 붙여넣고 <b>[대괄호]</b> 부분만 내 상품 정보로 바꾸면 됩니다.
+          <b>[🎬 쇼츠에 적용]</b>을 누르면 이 스튜디오의 AI 대본 생성에 지시문으로 함께 전달되고,
+          <b>[🛒 상세에 적용]</b>은 상세페이지 생성에 반영됩니다.
+        </div>
+      </div>
+
+    </div>
+  </section>
 </main>
 
 <footer class="site-foot">
@@ -613,5 +677,6 @@
 <script src="gemini.js" defer></script>
 <script src="shorts.js" defer></script>
 <script src="detail.js" defer></script>
+<script src="promptbook.js" defer></script>
 </body>
 </html>

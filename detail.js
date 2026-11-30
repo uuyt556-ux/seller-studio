@@ -173,7 +173,8 @@
       features: document.getElementById('d-features').value.trim(),
       category: val('d-category'),
       channel: document.getElementById('d-channel').value,
-      brand: val('d-brand') || '솔찬이네농수산'
+      brand: val('d-brand') || '솔찬이네농수산',
+      prompt: (SB.promptbook && SB.promptbook.getPrompt) ? SB.promptbook.getPrompt('detail') : ''
     };
   }
 

@@ -315,6 +315,8 @@
     el.className = 'toast' + (kind ? ' ' + kind : '');
     el.textContent = msg;
     wrap.appendChild(el);
+    // 너무 많이 쌓이지 않게 최근 3개만 남긴다
+    while (wrap.children.length > 3) wrap.removeChild(wrap.firstElementChild);
     setTimeout(() => {
       el.style.transition = 'opacity .3s, transform .3s';
       el.style.opacity = '0'; el.style.transform = 'translateY(6px)';

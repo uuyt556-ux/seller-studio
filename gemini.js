@@ -124,6 +124,7 @@
       '- 해시태그는 정확히 8개, 각 #으로 시작, 띄어쓰기 없이.',
       '- 모든 문장은 한국어 반말·존댓말 중 자연스러운 광고 톤. 이모지는 쓰지 않는다.',
       '- 사실이 아닌 효능(치료·다이어트 보장 등)은 절대 쓰지 않는다.',
+      input.prompt ? '- 아래 [프롬프트북 지시]를 반영한다. 단, 상품 정보와 충돌하면 상품 정보를 따른다.' : null,
       '',
       '[상품 정보]',
       '상품명: ' + (input.name || ''),
@@ -132,11 +133,12 @@
       '브랜드: ' + (input.brand || ''),
       '마지막 CTA 문구: ' + (input.cta || '지금 주문하기'),
       '영상 길이: ' + dur + '초',
+      input.prompt ? '\n[프롬프트북 지시]\n' + input.prompt : null,
       '',
       '아래 JSON 스키마로만 출력하세요. 다른 설명은 쓰지 마세요.',
       '{"title":"영상 제목","hook":"첫 3초 훅 문장","cuts":[{"caption":"컷 자막","sub":"보조 문구"}],',
       '"priceLine":"가격 한 줄","cta":"마지막 주문 문구","hashtags":["#태그1","#태그2"]}'
-    ].join('\n');
+    ].filter(function (x) { return x !== null; }).join('\n');
 
     const r = await call(key, SB.api.getModel(), prompt);
     let data;
@@ -188,6 +190,7 @@
       '- cta: 구매 전환 문구(title 24자, sub 60자, button 10자).',
       '- channelTips: ' + (input.channel || '스마트스토어') + ' 채널에 맞는 실전 팁 3개(각 60자 이내).',
       '- 모든 텍스트는 한국어. 상품명에 포함된 사실(중량·원산지)은 그대로 유지.',
+      input.prompt ? '- 아래 [프롬프트북 지시]를 따른다. 단, 확인되지 않은 사실을 추가하지 않는다.' : null,
       '',
       '[입력]',
       '상품명: ' + (input.name || ''),
@@ -198,13 +201,14 @@
       '카테고리: ' + (input.category || '미입력'),
       '판매 채널: ' + (input.channel || '스마트스토어'),
       '브랜드: ' + (input.brand || ''),
+      input.prompt ? '\n[프롬프트북 지시]\n' + input.prompt : null,
       '',
       '아래 JSON 스키마로만 출력하세요.',
       '{"seoNames":["","","","",""],"tags":["","","","","","","","","",""],',
       '"hook":{"headline":"","sub":""},"empathy":{"title":"","body":""},',
       '"strengths":[{"title":"","desc":""}],"spec":[{"label":"","value":""}],',
       '"care":{"title":"","body":""},"cta":{"title":"","sub":"","button":""},"channelTips":["","",""]}'
-    ].join('\n');
+    ].filter(function (x) { return x !== null; }).join('\n');
 
     const r = await call(key, SB.api.getModel(), prompt);
     let d;

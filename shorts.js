@@ -311,7 +311,8 @@
       cta: (document.getElementById('s-cta').value || '').trim(),
       brand: state.brand,
       tone: toneEl ? toneEl.value : 'deal',
-      duration: S.duration
+      duration: S.duration,
+      prompt: (SB.promptbook && SB.promptbook.getPrompt) ? SB.promptbook.getPrompt('shorts') : ''
     };
   }
 
