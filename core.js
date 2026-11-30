@@ -7,7 +7,7 @@
 
   const SB = window.SB = window.SB || {};
   SB.errors = [];
-  SB.version = '1.0.0';
+  SB.version = '1.1.0';
 
   /* ---------- 오류 수집 (콘솔 0건 검증용) ---------- */
   window.addEventListener('error', function (e) {
