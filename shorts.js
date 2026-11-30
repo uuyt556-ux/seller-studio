@@ -389,7 +389,7 @@
     S.photos = [];
     for (const url of SB.sample.photos) {
       const img = await U.urlToImage(url);
-      S.photos.push({ name: url.split('/').pop(), dataUrl: url, img: img });
+      S.photos.push({ name: url.split('/').pop(), dataUrl: U.imgToDataUrl(img), img: img });
     }
     renderThumbs();
   }

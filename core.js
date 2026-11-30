@@ -283,6 +283,19 @@
         img.src = url;
       });
     },
+    // 화면에 쓰는 이미지를 dataURL로 (내보내기 파일이 자체 포함되도록)
+    imgToDataUrl(img, max) {
+      const MAX = max || 1600;
+      let w = img.width, h = img.height;
+      if (Math.max(w, h) > MAX) {
+        const s = MAX / Math.max(w, h);
+        w = Math.round(w * s); h = Math.round(h * s);
+      }
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      return c.toDataURL('image/jpeg', 0.9);
+    },
     safeName(s, fallback) {
       const v = String(s || '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
       return v || fallback || 'sellerboost';

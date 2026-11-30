@@ -59,7 +59,7 @@
           <p class="lead">
             상품 사진을 올리고 소구점만 적어 주세요. AI가 15초 쇼츠 대본과 컷 자막을 만들고,
             브라우저가 그 자리에서 <b>진짜 영상 파일(.webm)</b>로 렌더링합니다.
-            상세페이지는 SEO 상품명 5안·태그 10개와 함께 860px 통이미지(PNG)로 뽑아 드립니다.
+            상세페이지는 SEO 상품명 5안·태그 10개와 함께 860px 통이미지(PNG/JPG)로 뽑아 드립니다.
           </p>
           <div class="hero-actions">
             <button class="btn btn-primary" type="button" data-goto="shorts">🎬 쇼츠 만들기</button>
@@ -382,7 +382,7 @@
               </div></div>
               <div class="step-item"><div class="b">3</div><div>
                 <h4>영상 렌더링 · 상세페이지 저장</h4>
-                <p>렌더링을 누르면 브라우저가 영상을 녹화합니다. 쇼츠는 .webm으로, 상세페이지는 860px PNG·HTML로 저장합니다.</p>
+                <p>렌더링을 누르면 브라우저가 영상을 녹화합니다. 쇼츠는 .webm으로, 상세페이지는 860px PNG(또는 JPG)·HTML로 저장합니다.</p>
               </div></div>
             </div>
           </div>
@@ -424,7 +424,7 @@
                 <tr class="hl"><td><b>와디즈 VIP</b></td><td>평생 이용 · 모든 기능 무제한</td><td><code>WADIZ-2027-VIP</code></td></tr>
                 <tr><td><b>얼리버드</b></td><td>1년 이용 · 모든 기능</td><td><code>WADIZ-2027-EARLY</code></td></tr>
                 <tr><td><b>스탠다드</b></td><td>1년 이용 · 모든 기능</td><td><code>WADIZ-2027-STD</code></td></tr>
-                <tr><td>무료 체험</td><td>1회 생성 (길이·워터마크 없음)</td><td>이용권 없이 가능</td></tr>
+                <tr><td>무료 체험</td><td>1회 생성 · 워터마크 없음</td><td>이용권 없이 가능</td></tr>
                 <tr><td>데모</td><td>샘플 데이터 무제한 둘러보기</td><td>결과물에 DEMO 표시</td></tr>
               </tbody>
             </table>
@@ -446,7 +446,7 @@
             <details><summary>영상에 음악·나레이션도 넣을 수 있나요?</summary>
               <p>현재 버전은 무음 영상(자막·모션·가격 카드)까지 지원합니다. 유튜브 쇼츠 앱에서 올릴 때 인기 음악을 얹는 방식이 가장 편합니다(저작권도 안전).</p></details>
             <details><summary>상세페이지를 그대로 스마트스토어에 올릴 수 있나요?</summary>
-              <p>PNG 통이미지를 상세 설명에 업로드하면 됩니다. HTML 복사본은 자사몰·블로그·쿠팡 HTML 편집이 되는 곳에 붙여넣어 쓰세요.</p></details>
+              <p>PNG(또는 용량이 크면 JPG) 통이미지를 상세 설명에 업로드하면 됩니다. HTML 복사본은 자사몰·블로그·쿠팡 HTML 편집이 되는 곳에 붙여넣어 쓰세요.</p></details>
             <details><summary>이용권 코드가 등록되지 않아요</summary>
               <p>코드는 대소문자 구분 없이 입력해도 됩니다. 그래도 안 되면 <code>WADIZ-2027-</code> 뒤 3자리(VIP/STD/EARLY)를 확인하거나, 운영자에게 새 코드를 요청하세요.</p></details>
           </div>
@@ -559,7 +559,7 @@
         <button class="btn btn-ghost" id="key-clear" type="button">삭제</button>
       </div>
       <div class="modal-note">
-        이 키는 <b>generativelanguage.googleapis.com</b> 호출에만 쓰입니다. Pickle·원철프로그램연구소를 포함한
+        이 키는 <b>generativelanguage.googleapis.com</b> 호출에만 쓰입니다. 원철프로그램연구소를 포함한
         어떤 서버에도 저장되지 않으며, 페이지 소스를 열어도 localStorage 외에는 키가 남지 않습니다.
       </div>
     </div>

@@ -640,7 +640,7 @@
 
     D.photos = [];
     Promise.all(SB.sample.photos.map(u => U.urlToImage(u))).then(imgs => {
-      D.photos = imgs.map((img, i) => ({ name: 'sample' + (i + 1), dataUrl: SB.sample.photos[i], img: img }));
+      D.photos = imgs.map((img, i) => ({ name: 'sample' + (i + 1), dataUrl: U.imgToDataUrl(img), img: img }));
       renderThumbs();
       SB.toast('샘플 상품과 사진을 채웠습니다.', 'ok');
       if (autogen) generate();
