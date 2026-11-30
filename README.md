@@ -22,13 +22,14 @@
 
 ```
 index.html                 메인 (쇼츠 · 상세페이지 · 가이드)
-assets/css/style.css       라이트 전용 SaaS 테마
-assets/js/core.js          상태·저장소·이용권 검증·모달·토스트
-assets/js/sample.js        API 키 없을 때 쓰는 한국어 샘플 생성기
-assets/js/gemini.js        Gemini API 호출 (모델 자동 폴백)
-assets/js/shorts.js        모듈 A — 대본 UI + 캔버스 영상 렌더러
-assets/js/detail.js        모듈 B — 상세페이지 빌더 + PNG/HTML 내보내기
-assets/demo/*.jpg          데모용 샘플 상품 사진
+style.css                  라이트 전용 SaaS 테마
+core.js                    상태·저장소·이용권 검증·모달·토스트
+sample.js                  API 키 없을 때 쓰는 한국어 샘플 생성기
+gemini.js                  Gemini API 호출 (모델 자동 폴백)
+shorts.js                  모듈 A — 대본 UI + 캔버스 영상 렌더러
+detail.js                  모듈 B — 상세페이지 빌더 + PNG/HTML 내보내기
+photo1~3.jpg               데모용 샘플 상품 사진
+favicon.svg                파비콘
 ```
 
 ## 이용권 코드

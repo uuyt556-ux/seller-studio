@@ -360,9 +360,9 @@ a:hover { text-decoration: underline; }
 /* 상세페이지 미리보기 */
 .detail-viewport {
   background: #eef1f7; border: 1px solid var(--line); border-radius: 12px;
-  padding: 12px; overflow: auto; max-height: 720px;
+  padding: 12px; overflow: hidden auto; max-height: 720px;
 }
-.detail-scaler { width: 860px; transform-origin: top left; }
+.detail-scaler { width: 860px; transform-origin: top left; overflow: hidden; }
 .detail-empty {
   display: grid; place-content: center; gap: 6px; text-align: center; color: var(--muted);
   font-size: 13px; font-weight: 700; min-height: 320px;

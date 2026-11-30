@@ -16,13 +16,17 @@
       .replace(/[()\[\]{}]/g, ' ')
       .split(/[\s,·/|+]+/)
       .map(s => s.trim())
-      .filter(s => s.length >= 2 && !/^\d+$/.test(s) && STOP.indexOf(s) < 0);
+      .filter(s => s.length >= 2)
+      .filter(s => !/^[\d.,]+$/.test(s))                      // 숫자만
+      .filter(s => !/^[\d.,]+\s*(kg|g|ml|l|개|입|매|팩|박스|세트|호|미|cm)$/i.test(s)) // 중량·수량
+      .filter(s => STOP.indexOf(s) < 0);
   }
 
   function mainKeyword(name) {
-    const t = tokens(name);
-    if (!t.length) return '이 상품';
-    const sorted = t.slice().sort((a, b) => b.length - a.length);
+    const t = tokens(name).filter(s => /[\uAC00-\uD7A3]/.test(s));
+    const pool = t.length ? t : tokens(name);
+    if (!pool.length) return '이 상품';
+    const sorted = pool.slice().sort((a, b) => b.length - a.length);
     return sorted[0];
   }
 
@@ -54,13 +58,14 @@
     const priceLine = p.price
       ? (p.origin ? '정가 ' + SB.util.won(p.origin) + '원 → ' : '') + '지금 ' + SB.util.won(p.price) + '원'
       : (points.find(l => /원|가격/.test(l)) || '오늘만 이 가격');
-    const pointA = points[0] || '산지에서 바로 보내는 신선함';
-    const pointB = points[1] || '아이 간식으로 딱 좋은 사이즈';
-    const pointC = points[2] || '새벽 수확 후 당일 발송';
+    const feats = points.filter(l => !/\d[\d,]{3,}\s*원/.test(l));
+    const pointA = feats[0] || '산지에서 바로 보내는 신선함';
+    const pointB = feats[1] || '아이 간식으로 딱 좋은 사이즈';
+    const pointC = feats[2] || '새벽 수확 후 당일 발송';
 
     const hooks = {
       deal: [
-        '(3초 정지) 이 ' + kw + ', 이 가격에 사면 진짜 손해입니다',
+        '이 ' + kw + ', 이 가격에 사면 진짜 손해입니다',
         '아직도 ' + kw + ' 비싸게 사세요? 오늘만 이 가격입니다',
         '이번 주 ' + kw + ' 최저가, 지금 안 보면 후회합니다'
       ],
@@ -155,14 +160,22 @@
     ];
 
     const specs = [];
+    const pushSpec = (label, value) => {
+      const v = String(value || '').trim();
+      if (!v) return;
+      if (specs.some(s => s.label === label)) return;
+      specs.push({ label: label, value: v });
+    };
     feats.forEach(l => {
       const m = l.match(/^([^:=]{2,10})\s*[:=]\s*(.+)$/);
-      if (m) specs.push({ label: m[1].trim(), value: m[2].trim() });
-      else if (/수확|출하/.test(l)) specs.push({ label: '수확 시기', value: l.replace(/^.*?(수확|출하)/, '$1').replace(/\s+/g, ' ').trim() });
-      else if (/당도|브릭스|brix/i.test(l)) specs.push({ label: '당도', value: l.trim() });
-      else if (/\d+\s*(kg|g|ml|l|개|입|매)/i.test(l)) specs.push({ label: '중량 · 구성', value: normalizeKg(l) });
-      else if (/원산지|제주|국산|국내산/.test(l)) specs.push({ label: '원산지', value: l.trim() });
-      else if (/배송|발송|도착/.test(l)) specs.push({ label: '배송', value: l.trim() });
+      if (m) { pushSpec(m[1].trim(), m[2].trim()); return; }
+      if (/배송|발송|출고|도착/.test(l)) pushSpec('배송', l);
+      else if (/당도|브릭스|brix/i.test(l)) pushSpec('당도', l);
+      else if (/\d+\s*(kg|g|ml|l|개|입|매|팩|구)/i.test(l)) pushSpec('중량 · 구성', normalizeKg(l));
+      else if (/원산지|제주|서귀포|국산|국내산/.test(l)) pushSpec('원산지', l);
+      else if (/보관|냉장|냉동/.test(l)) pushSpec('보관 방법', l);
+      else if (/수확|출하|재배|해풍/.test(l)) pushSpec('수확 · 재배', l);
+      else if (/흠집|선별|등급|사이즈/.test(l)) pushSpec('선별 기준', l);
     });
     const fallbackSpecs = [
       { label: '원산지', value: name.indexOf('제주') >= 0 ? '제주 서귀포 (산지 직송)' : '국내산' },
@@ -186,7 +199,8 @@
 
     return {
       seoNames: seoNames,
-      tags: [kw, name.split(' ').slice(0, 2).join(' '), '산지직송', '당일발송', '선물세트', '아이간식', '제철과일', '가정용', '실속포장', '정기구독']
+      tags: [kw, tokens(name).slice(0, 2).join(''), '산지직송', '당일발송', '선물세트', '아이간식', '제철과일', '가정용', '실속포장', '정기구독']
+        .map(t => String(t || '').replace(/\s+/g, ''))
         .filter((v, i, a) => v && a.indexOf(v) === i).slice(0, 10),
       hook: {
         headline: pick([
@@ -199,7 +213,7 @@
       empathy: {
         title: '이런 경험 있으시죠?',
         body: '사진은 그럴듯한데 받아 보면 크기가 제각각이고, 며칠 지나면 물러지는 ' + kw + '. ' +
-          target + '이라면 한 번 사는 것도 꼼꼼하게 따져 보게 됩니다. 그래서 저희는 ' + pointLine(feats, 0) + '을 가장 먼저 확인합니다.'
+          josa(target, '이라면', '라면') + ' 한 번 사는 것도 꼼꼼하게 따져 보게 됩니다. 그래서 저희는 ' + pointLine(feats, 0) + '을 가장 먼저 확인합니다.'
       },
       strengths: strengths,
       spec: specs.slice(0, 6),
@@ -224,6 +238,16 @@
 
   function f_title(kw) { return kw + '의 향과 과즙을 그대로'; }
   function pointLine(feats, i) { return feats[i] || '수확한 날 바로 보내는 신선함'; }
+
+  // 받침 유무에 따라 조사를 고른다
+  function josa(word, withBatchim, without) {
+    const s = String(word || '').trim();
+    if (!s) return without;
+    const c = s.charCodeAt(s.length - 1);
+    if (c < 0xAC00 || c > 0xD7A3) return s + without;
+    const has = (c - 0xAC00) % 28 !== 0;
+    return s + (has ? withBatchim : without);
+  }
 
   SB.sample = sample;
 })();
