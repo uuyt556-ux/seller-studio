@@ -768,7 +768,7 @@ body.intro-lock { overflow: hidden; }
 .intro.out .intro-stage { transform: translateY(-12px) scale(1.045); }
 
 /* --- 엠블럼 --- */
-.intro-emblem { position: relative; width: 118px; height: 118px; display: grid; place-items: center; margin-bottom: 28px; }
+.intro-emblem { position: relative; width: 128px; height: 128px; display: grid; place-items: center; margin-bottom: 30px; }
 .intro-halo {
   position: absolute; inset: -46px; border-radius: 50%; pointer-events: none;
   background: radial-gradient(circle, rgba(79, 70, 229, .26) 0%, rgba(79, 70, 229, .09) 42%, rgba(79, 70, 229, 0) 68%);
@@ -784,7 +784,7 @@ body.intro-lock { overflow: hidden; }
   opacity: 0; animation: introFade 1s ease .38s forwards, introSpin 3.6s linear .38s infinite;
 }
 .intro-tile {
-  position: relative; width: 112px; height: 112px; border-radius: 29px;
+  position: relative; width: 122px; height: 122px; border-radius: 32px;
   display: grid; place-items: center;
   background: linear-gradient(146deg, #5648e0 0%, #4235c9 44%, #251e7d 100%);
   box-shadow:
@@ -802,7 +802,7 @@ body.intro-lock { overflow: hidden; }
   content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   border: 1px solid rgba(249, 236, 196, .34);
 }
-.intro-mark { position: relative; width: 68px; height: 68px; overflow: visible; }
+.intro-mark { position: relative; width: 74px; height: 74px; overflow: visible; }
 .intro-mark .mk-draw {
   stroke-dasharray: 100; stroke-dashoffset: 100;
   animation: introDraw 1.05s cubic-bezier(.4, 0, .25, 1) forwards;
@@ -828,7 +828,7 @@ body.intro-lock { overflow: hidden; }
 
 /* --- 워드마크 --- */
 .intro-word {
-  margin: 0; font-size: clamp(28px, 3.9vw, 38px); font-weight: 900;
+  margin: 0; font-size: clamp(30px, 4.2vw, 44px); font-weight: 900;
   letter-spacing: -.05em; line-height: 1.06; color: var(--ink);
   opacity: 0; transform: translateY(14px);
   animation: introRise .85s cubic-bezier(.22, .9, .3, 1) .34s forwards;
@@ -842,7 +842,7 @@ body.intro-lock { overflow: hidden; }
   .intro-word .ai { -webkit-text-fill-color: transparent; color: transparent; }
 }
 .intro-latin {
-  margin: 11px 0 0; font-size: 10.5px; font-weight: 800; text-transform: uppercase;
+  margin: 12px 0 0; font-size: 11px; font-weight: 800; text-transform: uppercase;
   letter-spacing: .46em; text-indent: .46em; color: var(--indigo-600);
   opacity: 0; transform: translateY(10px);
   animation: introRise .85s cubic-bezier(.22, .9, .3, 1) .46s forwards;
@@ -857,7 +857,7 @@ body.intro-lock { overflow: hidden; }
   border-radius: 50%; background: #d3a343; box-shadow: 0 0 0 3px rgba(211, 163, 67, .16);
 }
 .intro-sub {
-  margin: 15px 0 0; font-size: 13.5px; font-weight: 700; color: var(--slate);
+  margin: 16px 0 0; font-size: 14px; font-weight: 700; color: var(--slate);
   letter-spacing: -.01em; word-break: keep-all;
   opacity: 0; transform: translateY(10px);
   animation: introRise .85s cubic-bezier(.22, .9, .3, 1) .64s forwards;
@@ -865,7 +865,7 @@ body.intro-lock { overflow: hidden; }
 .intro-sub .sep { color: #d3a343; margin: 0 2px; font-weight: 900; }
 
 .intro-prog {
-  margin-top: 30px; width: 208px; height: 3px; border-radius: 99px;
+  margin-top: 30px; width: 236px; height: 3px; border-radius: 99px;
   background: rgba(67, 56, 202, .13); overflow: hidden;
   opacity: 0; animation: introFade .5s ease .66s forwards;
 }
