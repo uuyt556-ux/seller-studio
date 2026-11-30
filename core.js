@@ -402,14 +402,16 @@
     bindKeyModal();
     access.renderChips();
 
-    // 첫 방문 안내 (딥링크 demo=1 이 아니면 3초 뒤 살짝 안내)
+    // 첫 방문 안내 (딥링크 demo=1 이 아니면 잠시 뒤 살짝 안내 · 인트로 스플래시가 끝난 다음)
     if (!params || params.get('demo') !== '1') {
       const seen = store.get('sb.seen', '0') === '1';
       if (!seen) {
         store.set('sb.seen', '1');
-        setTimeout(() => {
+        const askLicense = () => setTimeout(() => {
           if (!document.querySelector('.modal-root.open') && !license.get()) openLicense();
-        }, 2200);
+        }, 1300);
+        if (window.SBIntro && typeof window.SBIntro.whenDone === 'function') window.SBIntro.whenDone(askLicense);
+        else askLicense();
       }
     }
   }

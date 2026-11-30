@@ -12,9 +12,99 @@
 <meta property="og:description" content="사진 몇 장 → 15초 쇼츠 영상 + 860px 상세페이지 + SEO 상품명·태그. 와디즈 서포터 전용.">
 <meta property="og:type" content="website">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=1.2">
+<noscript><style>.intro{display:none!important}</style></noscript>
 </head>
 <body>
+
+<!-- ================= 인트로 스플래시 (v1.2) ================= -->
+<div class="intro" id="sb-intro" role="dialog" aria-modal="true" aria-label="셀러부스트 AI 시작 화면">
+  <span class="intro-frame" aria-hidden="true"></span>
+  <span class="intro-grid" aria-hidden="true"></span>
+
+  <button class="intro-skip" id="intro-skip" type="button">건너뛰기 <span class="ar" aria-hidden="true">›</span></button>
+
+  <div class="intro-stage">
+    <div class="intro-emblem" aria-hidden="true">
+      <span class="intro-halo"></span>
+      <span class="intro-ring"></span>
+      <span class="intro-tile">
+        <svg class="intro-mark" viewBox="0 0 64 64" fill="none">
+          <defs>
+            <linearGradient id="sbGold" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#f9ecc4"/><stop offset="1" stop-color="#d3a343"/>
+            </linearGradient>
+          </defs>
+          <path class="mk mk-1" pathLength="100" d="M13 46V34l11.2-11.2a5 5 0 0 1 7 0L51 42.4V46" stroke="#fff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle class="mk mk-2" pathLength="100" cx="23" cy="19" r="5.2" stroke="#fff" stroke-width="4.2"/>
+          <path class="mk mk-3" pathLength="100" d="M39.5 30h11" stroke="url(#sbGold)" stroke-width="4.2" stroke-linecap="round"/>
+          <circle class="mk-dot" cx="52.6" cy="30" r="2.3" fill="#f9ecc4"/>
+        </svg>
+      </span>
+      <span class="intro-particles"><i></i><i></i><i></i><i></i></span>
+    </div>
+
+    <p class="intro-word">셀러부스트 <span class="ai">AI</span></p>
+    <p class="intro-latin">SELLERBOOST AI</p>
+    <span class="intro-div"><i></i></span>
+    <p class="intro-sub">쇼츠·릴스 <span class="sep">·</span> 상세페이지 올인원 스튜디오</p>
+    <div class="intro-prog" aria-hidden="true"><i></i></div>
+  </div>
+
+  <p class="intro-foot"><b>원철프로그램연구소</b></p>
+</div>
+
+<script>
+/* 인트로 스플래시 제어 — 클릭·건너뛰기·Esc 로 즉시 전환, 종료 후 본 화면 전개 */
+(function () {
+  var el = document.getElementById('sb-intro');
+  if (!el) return;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var HOLD = reduce ? 700 : 1900;
+  var OUT = reduce ? 200 : 560;
+  var done = false, finished = false, waiters = [], scrollY = window.pageYOffset || 0;
+
+  function fire() {
+    finished = true;
+    var list = waiters; waiters = [];
+    for (var i = 0; i < list.length; i++) { try { list[i](); } catch (e) {} }
+    try { document.dispatchEvent(new CustomEvent('sb:intro-done')); } catch (e) {}
+  }
+  function finish() {
+    if (finished) return;
+    el.setAttribute('hidden', '');
+    el.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('intro-lock');
+    if (scrollY > 0) { try { window.scrollTo(0, scrollY); } catch (e) {} }
+    fire();
+  }
+  function hide() {
+    if (done) return;
+    done = true;
+    el.classList.add('out');
+    var t = setTimeout(finish, OUT + 160);
+    el.addEventListener('transitionend', function onEnd(e) {
+      if (e.target === el && e.propertyName === 'opacity') {
+        el.removeEventListener('transitionend', onEnd); clearTimeout(t); finish();
+      }
+    }, false);
+  }
+
+  window.SBIntro = {
+    whenDone: function (cb) { if (finished) { try { cb(); } catch (e) {} } else { waiters.push(cb); } },
+    skip: hide
+  };
+
+  if (scrollY < 8) document.body.classList.add('intro-lock');
+  el.addEventListener('click', hide, false);
+  var skip = document.getElementById('intro-skip');
+  if (skip) skip.addEventListener('click', function (e) { e.stopPropagation(); hide(); });
+  document.addEventListener('keydown', function (e) {
+    if (!done && (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ')) hide();
+  });
+  setTimeout(hide, HOLD);
+})();
+</script>
 
 <!-- ================= 상단 ================= -->
 <header class="topbar">
@@ -54,7 +144,7 @@
     <div class="wrap">
       <div class="hero-grid">
         <div>
-          <span class="eyebrow">원철프로그램연구소 · SELLERBOOST AI v1.1</span>
+          <span class="eyebrow">원철프로그램연구소 · SELLERBOOST AI v1.2</span>
           <h1>사진 몇 장이면,<br><span class="mark">쇼츠 영상</span>과 <span class="mark">상세페이지</span>가 완성됩니다</h1>
           <p class="lead">
             상품 사진을 올리고 소구점만 적어 주세요. AI가 15초 쇼츠 대본과 컷 자막을 만들고,
@@ -529,7 +619,7 @@
       셀러부스트 AI
     </div>
     <div class="foot-meta">
-      <b>원철프로그램연구소</b> · 셀러부스트 AI v1.1 · 와디즈 서포터 에디션<br>
+      <b>원철프로그램연구소</b> · 셀러부스트 AI v1.2 · 와디즈 서포터 에디션<br>
       사진은 브라우저에서만 처리되며 서버에 저장되지 않습니다. · 문의: 원철프로그램연구소
     </div>
   </div>
@@ -672,11 +762,11 @@
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
-<script src="core.js" defer></script>
-<script src="sample.js" defer></script>
-<script src="gemini.js" defer></script>
-<script src="shorts.js" defer></script>
-<script src="detail.js" defer></script>
-<script src="promptbook.js" defer></script>
+<script src="core.js?v=1.2" defer></script>
+<script src="sample.js?v=1.2" defer></script>
+<script src="gemini.js?v=1.2" defer></script>
+<script src="shorts.js?v=1.2" defer></script>
+<script src="detail.js?v=1.2" defer></script>
+<script src="promptbook.js?v=1.2" defer></script>
 </body>
 </html>
