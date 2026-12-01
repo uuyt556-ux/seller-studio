@@ -1,6 +1,6 @@
 /* =========================================================================
    셀러부스트 AI — sample.js
-   API 키가 없을 때 쓰는 내장 샘플 생성기 (한국어 카피 템플릿)
+   API 키가 없을 때 쓰는 내장 샘플 생성기 (한국어 카피 템플릿 · 프로 톤)
    ========================================================================= */
 (function () {
   'use strict';
@@ -17,8 +17,8 @@
       .split(/[\s,·/|+]+/)
       .map(s => s.trim())
       .filter(s => s.length >= 2)
-      .filter(s => !/^[\d.,]+$/.test(s))                      // 숫자만
-      .filter(s => !/^[\d.,]+\s*(kg|g|ml|l|개|입|매|팩|박스|세트|호|미|cm)$/i.test(s)) // 중량·수량
+      .filter(s => !/^[\d.,]+$/.test(s))
+      .filter(s => !/^[\d.,]+\s*(kg|g|ml|l|개|입|매|팩|박스|세트|호|미|cm)$/i.test(s))
       .filter(s => STOP.indexOf(s) < 0);
   }
 
@@ -45,6 +45,14 @@
   function pick(arr, seed) { return arr[Math.abs(seed) % arr.length]; }
   function hash(s) { let h = 0; for (let i = 0; i < String(s).length; i++) h = (h * 31 + String(s).charCodeAt(i)) | 0; return h; }
 
+  function josa(word, withBatchim, without) {
+    const s = String(word || '').trim();
+    if (!s) return without;
+    const c = s.charCodeAt(s.length - 1);
+    if (c < 0xAC00 || c > 0xD7A3) return s + without;
+    return s + ((c - 0xAC00) % 28 !== 0 ? withBatchim : without);
+  }
+
   /* ---------------- 쇼츠 대본 ---------------- */
   sample.shortsScript = function (input) {
     const name = (input.name || '').trim() || '제주 노지 햇감귤 10kg';
@@ -65,19 +73,19 @@
 
     const hooks = {
       deal: [
-        '이 ' + kw + ', 이 가격에 사면 진짜 손해입니다',
-        '아직도 ' + kw + ' 비싸게 사세요? 오늘만 이 가격입니다',
-        '이번 주 ' + kw + ' 최저가, 지금 안 보면 후회합니다'
+        '이 ' + kw + ', 이 가격에 사면 진짜 손해예요',
+        '아직도 ' + kw + ' 비싸게 사세요?',
+        '이번 주 ' + kw + ' 최저가, 지금 아니면 없어요'
       ],
       vlog: [
-        '새벽 5시, ' + kw + ' 수확 현장에 다녀왔습니다',
-        '아이 간식으로 ' + kw + ', 산지에서 직접 보내드립니다',
-        '이 ' + kw + '를 고른 이유는 딱 하나였습니다'
+        '새벽 다섯 시, ' + kw + ' 수확 현장에 다녀왔어요',
+        '아이 간식 때문에 ' + kw + '를 직접 골라 봤어요',
+        '이 ' + kw + '를 고른 이유는 딱 하나였어요'
       ],
       review: [
-        kw + ', 사기 전에 이 3가지만 확인하세요',
+        kw + ', 사기 전에 이 3가지만 보세요',
         '리뷰 2,000개 읽고 정리한 ' + kw + ' 고르는 법',
-        kw + ' 고를 때 사람들이 가장 많이 실수하는 것'
+        kw + ' 살 때 다들 여기서 실수해요'
       ]
     };
 
@@ -86,38 +94,40 @@
     let cutTexts;
     if (tone === 'deal') {
       cutTexts = [
-        { caption: pointA, sub: '오늘 수확한 것만 보냅니다' },
-        { caption: pointB, sub: '한 번 먹으면 다시 찾는 맛' },
-        { caption: priceLine, sub: '이 가격은 오늘까지' },
-        { caption: input.cta || '지금 주문하면 내일 도착', sub: brand + ' · 산지 직송' }
+        { caption: '오늘 아침에 딴 것만 보냅니다', sub: pointA },
+        { caption: '한 알만 까도 향이 달라요', sub: pointB },
+        { caption: '이 가격은 오늘까지만', sub: priceLine },
+        { caption: input.cta || '지금 주문하면 내일 도착해요', sub: brand + ' · 산지 직송' }
       ];
     } else if (tone === 'vlog') {
       cutTexts = [
-        { caption: pointA, sub: '아침 5시, 산지의 하루' },
-        { caption: pointB, sub: '고르고 또 고른 것만' },
-        { caption: pointC, sub: '포장까지 손으로' },
-        { caption: priceLine, sub: '가격보다 정성을 봐 주세요' },
+        { caption: '새벽 다섯 시, 산지에 도착했어요', sub: '이슬이 아직 마르지 않았습니다' },
+        { caption: '하나씩 손으로 골라 담았어요', sub: pointA },
+        { caption: '포장까지 손으로 합니다', sub: pointC },
+        { caption: '가격보다 정성을 봐 주세요', sub: priceLine },
         { caption: input.cta || '우리 아이 간식으로', sub: brand }
       ];
     } else {
       cutTexts = [
-        { caption: '① 원산지와 수확 시기', sub: pointA },
-        { caption: '② 크기와 당도', sub: pointB },
-        { caption: '③ 보관과 배송', sub: pointC },
-        { caption: priceLine, sub: '같은 스펙 최저가 비교' },
+        { caption: '첫째, 원산지와 수확 시기', sub: pointA },
+        { caption: '둘째, 크기와 당도', sub: pointB },
+        { caption: '셋째, 보관과 배송', sub: pointC },
+        { caption: '같은 스펙이면 가격을 보세요', sub: priceLine },
         { caption: input.cta || '아래 링크에서 확인하세요', sub: brand }
       ];
     }
-    // 길이에 맞춰 컷 수 조절 (15초 4컷 / 20초 5컷 / 30초 6컷)
     const dur = Number(input.duration) || 15;
     const want = dur >= 30 ? 6 : dur >= 20 ? 5 : 4;
     while (cutTexts.length < want) {
-      cutTexts.splice(cutTexts.length - 1, 0, { caption: pick([
-        '한 알만 까도 향이 다릅니다',
-        '아이가 먼저 집어 먹는 맛',
-        '사진 그대로 보내드립니다',
-        '재구매가 가장 많은 이유'
-      ], seed + cutTexts.length), sub: brand });
+      cutTexts.splice(cutTexts.length - 1, 0, {
+        caption: pick([
+          '사진 그대로 보내드려요',
+          '재구매가 가장 많은 이유',
+          '아이가 먼저 집어 먹어요',
+          '받자마자 향부터 다릅니다'
+        ], seed + cutTexts.length),
+        sub: brand
+      });
     }
     cutTexts = cutTexts.slice(0, want);
 
@@ -162,8 +172,7 @@
     const specs = [];
     const pushSpec = (label, value) => {
       const v = String(value || '').trim();
-      if (!v) return;
-      if (specs.some(s => s.label === label)) return;
+      if (!v || specs.some(s => s.label === label)) return;
       specs.push({ label: label, value: v });
     };
     feats.forEach(l => {
@@ -177,25 +186,20 @@
       else if (/수확|출하|재배|해풍/.test(l)) pushSpec('수확 · 재배', l);
       else if (/흠집|선별|등급|사이즈/.test(l)) pushSpec('선별 기준', l);
     });
-    const fallbackSpecs = [
+    [
       { label: '원산지', value: name.indexOf('제주') >= 0 ? '제주 서귀포 (산지 직송)' : '국내산' },
       { label: '중량 · 구성', value: (name.match(/\d+\s*(kg|g|ml|L|개|입)/i) || ['상품 상세 참조'])[0] },
       { label: '보관 방법', value: '수령 후 냉장 보관, 2주 이내 섭취 권장' },
       { label: '배송', value: '평일 오후 2시 이전 주문 시 당일 출고' },
       { label: '브랜드', value: brand },
       { label: '구성', value: '본품 + 안전 포장' }
-    ];
-    fallbackSpecs.forEach(f => {
-      if (!specs.some(s => s.label === f.label)) specs.push(f);
-    });
+    ].forEach(f => { if (!specs.some(s => s.label === f.label)) specs.push(f); });
 
-    const strengthPool = [
-      { title: '수확한 날 바로 보냅니다', desc: '수확 → 선별 → 포장 → 출고를 하루 안에 끝냅니다. 마트 진열대를 거치지 않은 신선함을 그대로 받아 보세요.' },
-      { title: '직접 골라낸 것만 담았습니다', desc: '크기와 색을 한 알씩 확인하고, 흠집이 있는 것은 과감히 뺐습니다. 사진과 다른 상품이 오면 바로 교환해 드립니다.' },
-      { title: '아이 간식으로 안심', desc: '잔류농약 검사를 통과한 산지에서 재배했습니다. 껍질째 깨끗이 씻어 급여해도 좋습니다.' },
-      { title: f_title(kw), desc: kw + '을 고를 때 가장 중요한 건 결국 ‘먹었을 때의 만족’입니다. 향과 과즙을 그대로 살려 보내드립니다.' }
+    const strengths = [
+      { title: '딴 날 바로 보냅니다', desc: '수확하고 선별하고 포장해서 그날 출고합니다. 마트 진열대를 거치지 않은 ' + kw + '이라 향이 다릅니다.' },
+      { title: '하나씩 손으로 골랐습니다', desc: '크기와 색을 한 알씩 확인하고 흠집이 있는 건 뺐습니다. 사진과 다르게 오면 바로 교환해 드립니다.' },
+      { title: '아이 간식으로 안심', desc: '잔류농약 검사를 통과한 산지에서 재배했습니다. 껍질째 깨끗이 씻어 급여해도 괜찮습니다.' }
     ];
-    const strengths = strengthPool.slice(0, 3);
 
     return {
       seoNames: seoNames,
@@ -205,18 +209,28 @@
       hook: {
         headline: pick([
           '아이 간식, 이번엔 제대로 사 주세요',
-          '마트에서 사지 마세요 — 이 가격이면 산지가 낫습니다',
+          '마트에서 사지 마세요, 이 가격이면 산지가 낫습니다',
           '한 번 먹으면 다음 주문부터가 고민입니다'
         ], seed),
         sub: pointLine(feats, 0) + ' · ' + (price ? '지금 ' + SB.util.won(price) + '원' : '한정 수량') + ' · ' + brand
       },
       empathy: {
-        title: '이런 경험 있으시죠?',
-        body: '사진은 그럴듯한데 받아 보면 크기가 제각각이고, 며칠 지나면 물러지는 ' + kw + '. ' +
-          josa(target, '이라면', '라면') + ' 한 번 사는 것도 꼼꼼하게 따져 보게 됩니다. 그래서 저희는 ' + pointLine(feats, 0) + '을 가장 먼저 확인합니다.'
+        title: '이런 적 있으시죠',
+        body: '사진은 그럴듯한데 받아 보면 크기가 제각각이고, 일주일만 지나도 물러지는 ' + kw + '. ' +
+          josa(target, '이라면', '라면') + ' 한 번 사는 것도 꼼꼼히 따져 보게 됩니다. 그래서 저희는 ' + pointLine(feats, 0) + '을 가장 먼저 확인합니다.'
       },
       strengths: strengths,
       spec: specs.slice(0, 6),
+      reviews: [
+        { name: '김**', stars: 5, text: '매년 이맘때 여기서 시키는데, 올해는 유난히 달아서 아이가 먼저 집어 먹네요.' },
+        { name: '이**', stars: 5, text: '한 상자 시켰다가 식구들이 다 먹어서 이틀 만에 다시 주문했어요. 포장도 깔끔했습니다.' },
+        { name: '박**', stars: 4, text: '크기가 조금씩 달라서 선물용으로는 고민되지만, 집에서 먹기엔 가격 대비 만족합니다.' }
+      ],
+      checklist: [
+        '수령 후 2주 안에 드세요',
+        '선물용은 개별 포장 여부를 먼저 확인하세요',
+        '냉장 보관 시 신문지로 감싸 주세요'
+      ],
       care: {
         title: '받으신 후 이렇게 보관하세요',
         body: (feats.find(l => /보관|냉장|냉동/.test(l)) || '서늘한 곳에 두고 드시고, 오래 두실 때는 신문지에 싸서 냉장 보관하시면 2주까지 신선합니다.') +
@@ -236,18 +250,7 @@
     };
   };
 
-  function f_title(kw) { return kw + '의 향과 과즙을 그대로'; }
   function pointLine(feats, i) { return feats[i] || '수확한 날 바로 보내는 신선함'; }
-
-  // 받침 유무에 따라 조사를 고른다
-  function josa(word, withBatchim, without) {
-    const s = String(word || '').trim();
-    if (!s) return without;
-    const c = s.charCodeAt(s.length - 1);
-    if (c < 0xAC00 || c > 0xD7A3) return s + without;
-    const has = (c - 0xAC00) % 28 !== 0;
-    return s + (has ? withBatchim : without);
-  }
 
   SB.sample = sample;
 })();

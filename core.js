@@ -7,7 +7,7 @@
 
   const SB = window.SB = window.SB || {};
   SB.errors = [];
-  SB.version = '1.1.0';
+  SB.version = '1.3.0';
 
   /* ---------- 오류 수집 (콘솔 0건 검증용) ---------- */
   window.addEventListener('error', function (e) {
@@ -194,7 +194,7 @@
       store.set(K.KEY, 'b64:' + btoa(key));
     },
     clearKey() { store.del(K.KEY); },
-    getModel() { return store.get(K.MODEL, 'gemini-3.5-flash-lite'); },
+    getModel() { return store.get(K.MODEL, 'auto'); },
     setModel(m) { store.set(K.MODEL, m); }
   };
   SB.api = api;
@@ -299,6 +299,24 @@
     safeName(s, fallback) {
       const v = String(s || '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
       return v || fallback || 'sellerboost';
+    },
+    // MediaRecorder가 실제로 지원하는 코덱을 고른다 (오디오 유무에 따라 분기)
+    pickMime(withAudio) {
+      const list = withAudio === false
+        ? ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4']
+        : [
+          'video/webm;codecs=vp9,opus',
+          'video/webm;codecs=vp8,opus',
+          'video/webm',
+          'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+          'video/mp4'
+        ];
+      for (let i = 0; i < list.length; i++) {
+        try {
+          if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(list[i])) return list[i];
+        } catch (e) {}
+      }
+      return '';
     },
     fmtTime(ms) {
       const s = Math.max(0, Math.round(ms / 1000));

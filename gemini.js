@@ -1,43 +1,138 @@
 /* =========================================================================
    셀러부스트 AI — gemini.js
-   Gemini API 연동 (BYO API 키) · 모델 자동 폴백 · JSON 파싱
+   Gemini API 연동 (BYO API 키) · 실제 사용 가능한 모델 자동 탐색
+   · 견고한 JSON 파서(코드펜스·잘린 응답·따옴표 오류 복구) · 명확한 오류 메시지
+   · TTS(성우 나레이션) 선택 지원
    ========================================================================= */
 (function () {
   'use strict';
   const SB = window.SB = window.SB || {};
 
-  const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/';
-  const FALLBACK = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.1-flash-lite', 'gemini-2.5-flash'];
+  const BASE = 'https://generativelanguage.googleapis.com/v1beta';
+  const CACHE_KEY = 'sb.models.v2';
+  const CACHE_MS = 6 * 60 * 60 * 1000;
 
-  function errMsg(status, body) {
+  /* 안정적으로 오래 살아있는 모델 후보 (탐색 실패 시 폴백) */
+  const KNOWN = [
+    'gemini-2.5-flash',
+    'gemini-2.5-flash-lite',
+    'gemini-2.0-flash',
+    'gemini-2.5-pro',
+    'gemini-1.5-flash',
+    'gemini-1.5-flash-8b'
+  ];
+
+  /* ---------------- 오류 메시지 ---------------- */
+  function errMsg(status, body, raw) {
     let detail = '';
     try { detail = (body && body.error && body.error.message) || ''; } catch (e) {}
+    if (!status && raw) return '네트워크 오류: ' + raw;
     if (status === 400 && /API key not valid|API_KEY_INVALID/i.test(detail)) return 'API 키가 올바르지 않습니다. Google AI Studio에서 키를 다시 확인해 주세요.';
-    if (status === 403) return '이 키로는 호출 권한이 없습니다(403). AI Studio에서 API 사용 설정을 확인해 주세요.';
-    if (status === 429) return '요청 한도를 넘었습니다(429). 1~2분 뒤 다시 시도해 주세요.';
-    if (status === 404) return '모델을 찾을 수 없습니다(404). 다른 모델을 선택해 주세요.';
-    if (status >= 500) return '구글 서버가 잠시 응답하지 않습니다(' + status + '). 잠시 후 다시 시도해 주세요.';
+    if (status === 403) {
+      if (/permission|denied|not enabled|SERVICE_DISABLED/i.test(detail)) return '이 키로는 호출 권한이 없습니다(403). AI Studio에서 Generative Language API 사용 설정을 확인해 주세요.';
+      return '이 키로는 호출 권한이 없습니다(403). 다른 키로 시도하거나 AI Studio에서 확인해 주세요.';
+    }
+    if (status === 429) return '요청 한도를 넘었습니다(429). 무료 등급은 분당 제한이 있습니다. 1~2분 뒤 다시 시도해 주세요.';
+    if (status === 404) return '모델을 찾을 수 없습니다(404). [🔑 내 API 키]에서 모델을 "자동 선택"으로 바꿔 보세요.';
+    if (status === 503 || status === 500 || status === 502 || status === 504) return '구글 서버가 잠시 혼잡합니다(' + status + '). 잠시 후 다시 시도해 주세요.';
+    if (status === 413) return '요청이 너무 큽니다. 소구점·특징을 조금 줄여 주세요.';
     return 'AI 호출 실패(' + status + ')' + (detail ? ' · ' + detail.slice(0, 160) : '');
   }
 
-  async function callModel(model, key, prompt, opts) {
+  function classify(e) {
+    if (e && e.status) return e;
+    const err = new Error(
+      /Failed to fetch|NetworkError|Load failed/i.test(e && e.message || '')
+        ? '네트워크에 연결하지 못했습니다. 인터넷 연결을 확인하거나 잠시 후 다시 시도해 주세요.'
+        : (e && e.message) || '알 수 없는 오류'
+    );
+    return err;
+  }
+
+  /* ---------------- 모델 탐색 ---------------- */
+  function parseModels(json) {
+    const list = (json && json.models) || [];
+    return list
+      .filter(function (m) {
+        const methods = m.supportedGenerationMethods || [];
+        return methods.indexOf('generateContent') >= 0 && !/embedding|aqa|image|tts/i.test(m.name || '');
+      })
+      .map(function (m) { return String(m.name || '').replace(/^models\//, ''); })
+      .filter(Boolean);
+  }
+
+  function rankModel(name) {
+    let score = 0;
+    const v = parseFloat((name.match(/gemini-(\d+(?:\.\d+)?)/) || [])[1] || '0');
+    score += Math.min(v, 9) * 14;
+    if (/flash-lite/.test(name)) score += 12;
+    else if (/flash/.test(name)) score += 22;
+    else if (/pro/.test(name)) score += 16;
+    if (/-latest$/.test(name)) score += 8;
+    if (/preview|experimental|-exp\b/.test(name)) score -= 30;
+    if (/-\d{3,4}$|-\d{2}-\d{4}$/.test(name)) score -= 26;   // 날짜가 붙은 실험 버전
+    if (/thinking|exp-/.test(name)) score -= 8;
+    if (/-8b$/.test(name)) score -= 4;
+    return score;
+  }
+
+  async function fetchModels(key, force) {
+    let cache = null;
+    try { cache = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); } catch (e) { cache = null; }
+    if (!force && cache && cache.list && cache.list.length && Date.now() - cache.at < CACHE_MS) return cache.list;
+
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), (opts && opts.timeout) || 60000);
+    const timer = setTimeout(function () { ctrl.abort(); }, 15000);
     try {
-      const res = await fetch(ENDPOINT + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(key), {
+      const res = await fetch(BASE + '/models?pageSize=1000&key=' + encodeURIComponent(key), { signal: ctrl.signal });
+      const text = await res.text();
+      let body = null;
+      try { body = JSON.parse(text); } catch (e) {}
+      if (!res.ok) throw Object.assign(new Error(errMsg(res.status, body)), { status: res.status });
+      const names = parseModels(body).sort(function (a, b) { return rankModel(b) - rankModel(a); });
+      if (names.length) {
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), list: names })); } catch (e) {}
+      }
+      return names;
+    } catch (e) {
+      if (cache && cache.list && cache.list.length) return cache.list;
+      throw classify(e);
+    } finally { clearTimeout(timer); }
+  }
+
+  SB.ai = SB.ai || {};
+  SB.ai.listModels = fetchModels;
+
+  async function resolveChain(key, preferred) {
+    let discovered = [];
+    try { discovered = await fetchModels(key, false); } catch (e) { discovered = []; }
+    const chain = [];
+    if (preferred && preferred !== 'auto') chain.push(preferred);
+    chain.push.apply(chain, discovered);
+    chain.push.apply(chain, KNOWN);
+    return chain.filter(function (m, i, a) { return m && a.indexOf(m) === i; });
+  }
+
+  /* ---------------- 호출 ---------------- */
+  async function callOnce(model, key, prompt, opts) {
+    const o = opts || {};
+    const ctrl = new AbortController();
+    const timer = setTimeout(function () { ctrl.abort(); }, o.timeout || 90000);
+    try {
+      const payload = {
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: o.temperature == null ? 0.9 : o.temperature,
+          topP: 0.95,
+          maxOutputTokens: o.maxTokens || 8192
+        }
+      };
+      if (o.json !== false) payload.generationConfig.responseMimeType = 'application/json';
+      const res = await fetch(BASE + '/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(key), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: ctrl.signal,
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: {
-            temperature: 0.95,
-            topP: 0.95,
-            maxOutputTokens: 4096,
-            responseMimeType: 'application/json'
-          },
-          safetySettings: []
-        })
+        body: JSON.stringify(payload)
       });
       const text = await res.text();
       let body = null;
@@ -45,86 +140,176 @@
       if (!res.ok) {
         const err = new Error(errMsg(res.status, body));
         err.status = res.status;
+        err.detail = (body && body.error && body.error.message) || '';
         throw err;
+      }
+      const fb = body && body.promptFeedback;
+      if (fb && fb.blockReason) {
+        const e = new Error('요청이 안전 정책으로 차단되었습니다(' + fb.blockReason + '). 표현을 조금 바꿔 다시 시도해 주세요.');
+        e.status = 0;
+        throw e;
       }
       const cand = body && body.candidates && body.candidates[0];
       const parts = (cand && cand.content && cand.content.parts) || [];
-      const out = parts.map(p => p.text || '').join('').trim();
-      if (!out) throw new Error('AI가 빈 응답을 보냈습니다. 다시 시도해 주세요.');
+      const out = parts.map(function (p) { return p.text || ''; }).join('').trim();
+      if (!out) {
+        const reason = (cand && cand.finishReason) || '';
+        const e = new Error(reason === 'MAX_TOKENS'
+          ? 'AI 응답이 길이 제한에 걸려 잘렸습니다. 다시 생성해 주세요.'
+          : 'AI가 빈 응답을 보냈습니다' + (reason ? '(' + reason + ')' : '') + '. 다시 시도해 주세요.');
+        e.status = 0;
+        throw e;
+      }
       return out;
+    } catch (e) {
+      if (e && e.name === 'AbortError') {
+        const err = new Error('AI 응답이 너무 늦습니다(시간 초과). 잠시 후 다시 시도해 주세요.');
+        err.status = 0;
+        throw err;
+      }
+      throw classify(e);
     } finally {
       clearTimeout(timer);
     }
   }
 
-  // 모델 폴백 체인으로 호출
-  async function call(key, preferredModel, prompt) {
-    const chain = [preferredModel].concat(FALLBACK).filter((m, i, a) => m && a.indexOf(m) === i);
+  async function call(key, preferred, prompt, opts) {
+    const chain = await resolveChain(key, preferred);
     let lastErr = null;
     for (let i = 0; i < chain.length; i++) {
       try {
-        const out = await callModel(chain[i], key, prompt);
-        return { text: out, model: chain[i] };
+        const text = await callOnce(chain[i], key, prompt, opts);
+        return { text: text, model: chain[i] };
       } catch (e) {
         lastErr = e;
-        const retryable = e.status === 404 || e.status === 400 && /model|not found|unsupported/i.test(e.message);
-        if (!retryable) throw e;
+        const modelProblem = e.status === 404 ||
+          (e.status === 400 && /model|not found|unsupported|invalid argument/i.test(e.detail || e.message || ''));
+        if (modelProblem) { continue; }
+        throw e;
       }
     }
-    throw lastErr || new Error('사용 가능한 모델이 없습니다.');
+    throw lastErr || new Error('사용할 수 있는 Gemini 모델을 찾지 못했습니다. [🔑 내 API 키]에서 모델을 바꿔 보세요.');
+  }
+
+  /* ---------------- JSON 파서 ---------------- */
+  function cutBalanced(s) {
+    let depth = 0, inStr = false, esc = false;
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if (inStr) {
+        if (esc) { esc = false; continue; }
+        if (ch === '\\') { esc = true; continue; }
+        if (ch === '"') inStr = false;
+        continue;
+      }
+      if (ch === '"') { inStr = true; continue; }
+      if (ch === '{' || ch === '[') depth++;
+      else if (ch === '}' || ch === ']') {
+        depth--;
+        if (depth === 0) return s.slice(0, i + 1);
+      }
+    }
+    return s;
+  }
+
+  function closeOpen(s) {
+    let depthStack = [], inStr = false, esc = false;
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if (inStr) {
+        if (esc) { esc = false; continue; }
+        if (ch === '\\') { esc = true; continue; }
+        if (ch === '"') inStr = false;
+        continue;
+      }
+      if (ch === '"') { inStr = true; continue; }
+      if (ch === '{') depthStack.push('}');
+      else if (ch === '[') depthStack.push(']');
+      else if (ch === '}' || ch === ']') depthStack.pop();
+    }
+    let out = s;
+    if (inStr) out += '"';
+    // 잘린 마지막 값 정리 (콤마·미완성 키 제거)
+    out = out.replace(/,\s*$/, '').replace(/,\s*"[^"]*"\s*:\s*$/, '').replace(/,\s*$/, '');
+    while (depthStack.length) out += depthStack.pop();
+    return out;
+  }
+
+  function tryParse(s) {
+    try { return JSON.parse(s); } catch (e) { return undefined; }
   }
 
   function parseJson(text) {
-    let s = String(text || '').trim();
-    s = s.replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
-    const a = s.indexOf('{'), b = s.lastIndexOf('}');
-    if (a >= 0 && b > a) s = s.slice(a, b + 1);
-    return JSON.parse(s);
+    let s = String(text == null ? '' : text).trim();
+    if (!s) throw new Error('AI 응답이 비어 있습니다. 다시 생성해 주세요.');
+    s = s.replace(/^\uFEFF/, '').replace(/```[a-zA-Z]*/g, '').replace(/```/g, '').trim();
+    s = s.replace(/[\u201C\u201D\u2033]/g, '"').replace(/[\u2018\u2019]/g, "'");
+    const start = s.search(/[\[{]/);
+    if (start > 0) s = s.slice(start);
+    let v = tryParse(s);
+    if (v !== undefined) return v;
+    let body = cutBalanced(s);
+    v = tryParse(body);
+    if (v !== undefined) return v;
+    body = body.replace(/,\s*([}\]])/g, '$1');
+    v = tryParse(body);
+    if (v !== undefined) return v;
+    let fixed = closeOpen(body).replace(/,\s*([}\]])/g, '$1');
+    v = tryParse(fixed);
+    if (v !== undefined) return v;
+    // 마지막으로, 잘린 꼬리를 한 단계씩 덜어내며 시도
+    for (let cut = fixed.length - 1; cut > 20; cut -= 12) {
+      const frag = closeOpen(fixed.slice(0, cut)).replace(/,\s*([}\]])/g, '$1');
+      v = tryParse(frag);
+      if (v !== undefined) return v;
+    }
+    throw new Error('AI 응답을 해석하지 못했습니다. 다시 생성해 주세요.');
   }
+  SB.parseJson = parseJson;
 
-  function arr(x, n) {
-    if (!Array.isArray(x)) return [];
-    return x.filter(Boolean).slice(0, n);
-  }
-  function str(x, fallback) { return (typeof x === 'string' && x.trim()) ? x.trim() : (fallback || ''); }
+  function arr(x, n) { return Array.isArray(x) ? x.filter(Boolean).slice(0, n) : []; }
+  function str(x, fb) { return (typeof x === 'string' && x.trim()) ? x.trim() : (fb || ''); }
+  function num(x) { const v = parseFloat(x); return isFinite(v) ? v : 0; }
 
   /* ---------------- 연결 테스트 ---------------- */
-  SB.ai = SB.ai || {};
   SB.ai.testKey = async function (key, model) {
-    const prompt = '다음 JSON만 출력하세요: {"ok":true,"msg":"연결 성공"}';
-    const r = await call(key, model, prompt);
+    const models = await fetchModels(key, true).catch(function () { return []; });
+    const prompt = '정확히 다음 JSON만 출력하세요: {"ok":true,"msg":"연결 성공"}';
+    const r = await call(key, model, prompt, { temperature: 0.1, maxTokens: 128 });
     let ok = false;
-    try { ok = !!parseJson(r.text).ok; } catch (e) { ok = r.text.indexOf('true') >= 0; }
-    if (!ok) throw new Error('응답 형식이 예상과 다릅니다.');
-    return { model: r.model };
+    try { ok = !!parseJson(r.text).ok; } catch (e) { ok = /true/.test(r.text); }
+    if (!ok) throw new Error('응답 형식이 예상과 다릅니다. 다시 시도해 주세요.');
+    return { model: r.model, total: models.length, best: models[0] || r.model };
   };
 
   /* ---------------- 쇼츠 대본 ---------------- */
   SB.ai.generateShorts = async function (input) {
     const key = SB.api.getKey();
     if (!key) {
-      await SB.util.sleep(650);
+      await SB.util.sleep(700);
       return SB.sample.shortsScript(input);
     }
     const toneMap = {
-      deal: '후킹 특가 — 짧고 강한 세일즈, 손해·최저가·오늘만 같은 긴장감',
-      vlog: '감성 브이로그 — 산지·일상 스토리, 따뜻하고 담백한 말투',
-      review: '정보성 리뷰 — 스펙·비교·꿀팁, 신뢰감 있는 정보 전달'
+      deal: '후킹 특가 — 손해 보기 싫은 사람의 심리를 건드리는 짧고 강한 세일즈. 단, 과장·허위 금지',
+      vlog: '감성 브이로그 — 산지·일상 스토리. 담담하게 말하듯 따뜻한 구어체',
+      review: '정보성 리뷰 — 스펙·비교·꿀팁. 믿고 보는 전문가 톤'
     };
     const dur = Number(input.duration) || 15;
     const cutCount = dur >= 30 ? 6 : dur >= 20 ? 5 : 4;
 
     const prompt = [
-      '너는 한국 이커머스 셀러를 돕는 15년차 숏폼 광고 카피라이터다.',
-      '아래 상품으로 유튜브 쇼츠·인스타 릴스용 세로 영상(9:16) 대본을 만든다.',
-      '조건:',
-      '- 첫 3초 훅(hook)은 스크롤을 멈추게 하는 한 문장. 40자 이내. 과장·허위 표현 금지, 실제 소구점 기반.',
-      '- 컷 자막(caption)은 정확히 ' + cutCount + '개. 각 26자 이내, 줄바꿈 없이 한 줄. sub는 22자 이내 보조 문구.',
-      '- 마지막 컷은 가격과 주문 유도(CTA).',
-      '- 해시태그는 정확히 8개, 각 #으로 시작, 띄어쓰기 없이.',
-      '- 모든 문장은 한국어 반말·존댓말 중 자연스러운 광고 톤. 이모지는 쓰지 않는다.',
-      '- 사실이 아닌 효능(치료·다이어트 보장 등)은 절대 쓰지 않는다.',
-      input.prompt ? '- 아래 [프롬프트북 지시]를 반영한다. 단, 상품 정보와 충돌하면 상품 정보를 따른다.' : null,
+      '너는 유튜브 쇼츠·릴스로 한국 이커머스 매출을 만드는 숏폼 PD 겸 커머스 카피라이터다.',
+      '아래 상품으로 9:16 세로 영상 대본을 쓴다. 실제로 잘 터진 쇼츠처럼, 광고 티가 아니라 "옆에서 알려주는 말"처럼 쓴다.',
+      '',
+      '[문장 원칙]',
+      '- 훅은 3초 안에 읽히는 한 문장. 26자 이내. 숫자·손해·궁금증 중 하나로 시작한다. 예: "이거 모르고 사면 한 박스 버립니다"',
+      '- 컷 자막은 정확히 ' + cutCount + '개. 각 20자 이내(공백 포함), 한 줄. 명사형으로 끝내지 말고 말하듯 쓴다.',
+      '- 각 컷의 sub는 20자 이내 보조 문구. 자막과 같은 말을 반복하지 말고 근거·수치·상황을 덧붙인다.',
+      '- 마지막 컷은 가격과 주문 유도. 가격은 입력값 그대로 쓴다(없으면 만들지 않는다).',
+      '- 금지: 이모지, "최고", "완벽", "100%", 의학적 효능, 확인되지 않은 1위 주장.',
+      '- 해시태그는 정확히 8개. 각 #으로 시작, 띄어쓰기 없이. 앞 3개는 검색 키워드, 뒤 5개는 노출용.',
+      '- 모든 문장은 한국어. 존댓말과 반말을 섞지 않는다(기본은 해요체).',
+      input.prompt ? '- 아래 [프롬프트북 지시]를 반영한다. 상품 정보와 충돌하면 상품 정보를 따른다.' : null,
       '',
       '[상품 정보]',
       '상품명: ' + (input.name || ''),
@@ -135,25 +320,27 @@
       '영상 길이: ' + dur + '초',
       input.prompt ? '\n[프롬프트북 지시]\n' + input.prompt : null,
       '',
-      '아래 JSON 스키마로만 출력하세요. 다른 설명은 쓰지 마세요.',
-      '{"title":"영상 제목","hook":"첫 3초 훅 문장","cuts":[{"caption":"컷 자막","sub":"보조 문구"}],',
+      '아래 JSON 스키마로만 출력하세요. 설명·주석·코드펜스 금지.',
+      '{"title":"영상 제목","hook":"첫 3초 훅","cuts":[{"caption":"컷 자막","sub":"보조 문구"}],',
       '"priceLine":"가격 한 줄","cta":"마지막 주문 문구","hashtags":["#태그1","#태그2"]}'
     ].filter(function (x) { return x !== null; }).join('\n');
 
     const r = await call(key, SB.api.getModel(), prompt);
     let data;
     try { data = parseJson(r.text); }
-    catch (e) { throw new Error('AI 응답을 해석하지 못했습니다. 다시 생성해 주세요.'); }
+    catch (e) { throw new Error('AI 응답을 해석하지 못했습니다. [✨ AI 대본 생성]을 한 번 더 눌러 주세요.'); }
 
-    const cuts = arr(data.cuts, 6).map(c => ({
-      caption: str(c.caption, '').replace(/\s+/g, ' '),
-      sub: str(c.sub, '').replace(/\s+/g, ' ')
-    })).filter(c => c.caption);
+    const cuts = arr(data.cuts, 6).map(function (c) {
+      return {
+        caption: str(c.caption, '').replace(/\s+/g, ' '),
+        sub: str(c.sub, '').replace(/\s+/g, ' ')
+      };
+    }).filter(function (c) { return c.caption; });
 
     if (!cuts.length) throw new Error('AI가 컷 자막을 만들지 못했습니다. 다시 시도해 주세요.');
 
-    let tags = arr(data.hashtags, 8).map(t => String(t).trim()).filter(Boolean)
-      .map(t => t.charAt(0) === '#' ? t.replace(/\s+/g, '') : '#' + t.replace(/\s+/g, ''));
+    let tags = arr(data.hashtags, 8).map(function (t) { return String(t).trim(); }).filter(Boolean)
+      .map(function (t) { return t.charAt(0) === '#' ? t.replace(/\s+/g, '') : '#' + t.replace(/\s+/g, ''); });
     while (tags.length < 8) tags.push('#' + ['추천', '쇼핑', '신상', '오늘의상품'][tags.length % 4]);
 
     return {
@@ -172,25 +359,32 @@
   SB.ai.generateDetail = async function (input) {
     const key = SB.api.getKey();
     if (!key) {
-      await SB.util.sleep(800);
+      await SB.util.sleep(850);
       return SB.sample.detailContent(input);
     }
     const prompt = [
-      '너는 한국 스마트스토어·쿠팡 상위 1% 셀러의 상세페이지 카피라이터 겸 SEO 전문가다.',
-      '아래 상품의 상세페이지 카피와 검색 최적화 요소를 만든다.',
-      '규칙:',
-      '- 과장·허위·의학적 효능 표현 금지. 확인되지 않은 1위·최저가 주장 금지.',
-      '- seoNames: 검색 노출을 노린 상품명 5안. 각 50자 이내, 채널 규칙(중복 키워드 최소)을 고려.',
+      '너는 와디즈·마켓컬리·브랜드 자사몰 상세페이지를 써 온 15년차 커머스 카피라이터다.',
+      '아래 상품의 상세페이지 카피와 SEO 요소를 만든다. 실제로 매출이 나는 상세페이지처럼 쓴다.',
+      '',
+      '[글쓰기 원칙]',
+      '- 기계적인 나열("~습니다. ~습니다.") 금지. 짧은 문장과 긴 문장을 섞고, 고객이 실제로 하는 말투로 쓴다.',
+      '- 사실은 입력에 있는 것만. 없는 수치·인증·수상·1위는 만들지 않는다. 모르면 "상품 상세 참조".',
+      '- 효능·치료·다이어트 보장 표현 금지.',
+      '- 형용사 남발 대신 장면을 그린다. 예: "아침에 껍질을 벗기면 손끝에 향이 묻습니다"',
+      '',
+      '[항목별 조건]',
+      '- seoNames: 검색용 상품명 5안. 각 50자 이내. 1안은 핵심 키워드 앞배치, 2안은 혜택(오늘출발·무료배송), 3안은 시즌/용도, 4안은 선물/세트, 5안은 채널 추천형.',
       '- tags: 검색 태그 10개(각 15자 이내, # 없이).',
-      '- hook.headline: 2줄 이내 강한 첫 문장(30자 이내), sub: 보조 한 줄.',
-      '- empathy: 고객 고민 공감 2~3문장(120자 이내). 실제 구매 심리 기반.',
-      '- strengths: 핵심 강점 정확히 3개. title 22자 이내, desc 60~90자.',
-      '- spec: 스펙 표 4~6행. label 10자 이내, value 30자 이내. 입력에 있는 사실만 사용하고 추측은 "상품 상세 참조".',
-      '- care: 보관·사용법 2문장.',
-      '- cta: 구매 전환 문구(title 24자, sub 60자, button 10자).',
-      '- channelTips: ' + (input.channel || '스마트스토어') + ' 채널에 맞는 실전 팁 3개(각 60자 이내).',
-      '- 모든 텍스트는 한국어. 상품명에 포함된 사실(중량·원산지)은 그대로 유지.',
-      input.prompt ? '- 아래 [프롬프트북 지시]를 따른다. 단, 확인되지 않은 사실을 추가하지 않는다.' : null,
+      '- hook.headline: 커버에 얹힐 2줄 이내 헤드라인. 24자 이내, 강하게. sub: 40자 이내 한 줄.',
+      '- empathy.title: 고객이 겪는 상황을 찌르는 제목 20자 이내. body: 공감 2~3문장, 130자 이내, 구어체.',
+      '- strengths: 정확히 3개. title 18자 이내(명사형 말고 문장형), desc 60~95자. 각기 다른 이유(신선도/공정/가격/포장/관리).',
+      '- spec: 4~6행. label 8자 이내, value 28자 이내.',
+      '- reviews: 실제 구매 후기처럼 3개. name은 "김**" 형태, stars는 4~5, text는 40~80자 구어체. 과장 금지, 아쉬운 점 1개 포함해도 좋다.',
+      '- checklist: 구매 전 확인할 점 3~4개. 각 30자 이내.',
+      '- care: 보관·사용법 2문장(100자 이내).',
+      '- cta: title 20자 이내, sub 50자 이내, button 8자 이내.',
+      '- channelTips: ' + (input.channel || '스마트스토어') + ' 실전 팁 3개, 각 60자 이내.',
+      input.prompt ? '- 아래 [프롬프트북 지시]를 따른다. 확인되지 않은 사실은 추가하지 않는다.' : null,
       '',
       '[입력]',
       '상품명: ' + (input.name || ''),
@@ -203,30 +397,39 @@
       '브랜드: ' + (input.brand || ''),
       input.prompt ? '\n[프롬프트북 지시]\n' + input.prompt : null,
       '',
-      '아래 JSON 스키마로만 출력하세요.',
+      '아래 JSON 스키마로만 출력하세요. 설명·코드펜스 금지.',
       '{"seoNames":["","","","",""],"tags":["","","","","","","","","",""],',
       '"hook":{"headline":"","sub":""},"empathy":{"title":"","body":""},',
       '"strengths":[{"title":"","desc":""}],"spec":[{"label":"","value":""}],',
+      '"reviews":[{"name":"","stars":5,"text":""}],"checklist":[""],',
       '"care":{"title":"","body":""},"cta":{"title":"","sub":"","button":""},"channelTips":["","",""]}'
     ].filter(function (x) { return x !== null; }).join('\n');
 
     const r = await call(key, SB.api.getModel(), prompt);
     let d;
     try { d = parseJson(r.text); }
-    catch (e) { throw new Error('AI 응답을 해석하지 못했습니다. 다시 생성해 주세요.'); }
+    catch (e) { throw new Error('AI 응답을 해석하지 못했습니다. [✨ 상세페이지 · SEO 생성]을 한 번 더 눌러 주세요.'); }
 
     const fb = SB.sample.detailContent(input);
-    const names = arr(d.seoNames, 5).map(x => str(x, '')).filter(Boolean);
+    const names = arr(d.seoNames, 5).map(function (x) { return str(x, ''); }).filter(Boolean);
     while (names.length < 5) names.push(fb.seoNames[names.length] || input.name);
 
-    const tags = arr(d.tags, 10).map(x => String(x).replace(/^#/, '').trim()).filter(Boolean);
+    const tags = arr(d.tags, 10).map(function (x) { return String(x).replace(/^#/, '').trim(); }).filter(Boolean);
     while (tags.length < 10) tags.push(fb.tags[tags.length] || '추천상품');
 
-    const strengths = arr(d.strengths, 3).map(s => ({ title: str(s.title, ''), desc: str(s.desc, '') })).filter(s => s.title);
+    const strengths = arr(d.strengths, 3).map(function (s) { return { title: str(s.title, ''), desc: str(s.desc, '') }; }).filter(function (s) { return s.title; });
     while (strengths.length < 3) strengths.push(fb.strengths[strengths.length]);
 
-    const spec = arr(d.spec, 6).map(s => ({ label: str(s.label, ''), value: str(s.value, '') })).filter(s => s.label && s.value);
-    if (spec.length < 3) fb.spec.forEach(s => { if (spec.length < 5 && !spec.some(x => x.label === s.label)) spec.push(s); });
+    const spec = arr(d.spec, 6).map(function (s) { return { label: str(s.label, ''), value: str(s.value, '') }; }).filter(function (s) { return s.label && s.value; });
+    if (spec.length < 3) fb.spec.forEach(function (s) { if (spec.length < 5 && !spec.some(function (x) { return x.label === s.label; })) spec.push(s); });
+
+    const reviews = arr(d.reviews, 3).map(function (v) {
+      return { name: str(v.name, '김**'), stars: Math.max(3, Math.min(5, Math.round(num(v.stars) || 5))), text: str(v.text, '') };
+    }).filter(function (v) { return v.text; });
+    while (reviews.length < 3) reviews.push(fb.reviews[reviews.length]);
+
+    const checklist = arr(d.checklist, 4).map(function (x) { return str(x, ''); }).filter(Boolean);
+    while (checklist.length < 3) checklist.push(fb.checklist[checklist.length]);
 
     return {
       seoNames: names.slice(0, 5),
@@ -235,15 +438,82 @@
       empathy: { title: str(d.empathy && d.empathy.title, fb.empathy.title), body: str(d.empathy && d.empathy.body, fb.empathy.body) },
       strengths: strengths.slice(0, 3),
       spec: spec.slice(0, 6),
+      reviews: reviews.slice(0, 3),
+      checklist: checklist.slice(0, 4),
       care: { title: str(d.care && d.care.title, fb.care.title), body: str(d.care && d.care.body, fb.care.body) },
       cta: {
         title: str(d.cta && d.cta.title, fb.cta.title),
         sub: str(d.cta && d.cta.sub, fb.cta.sub),
         button: str(d.cta && d.cta.button, fb.cta.button)
       },
-      channelTips: (arr(d.channelTips, 3).map(x => str(x, '')).filter(Boolean)).concat(fb.channelTips).slice(0, 3),
+      channelTips: (arr(d.channelTips, 3).map(function (x) { return str(x, ''); }).filter(Boolean)).concat(fb.channelTips).slice(0, 3),
       source: 'gemini',
       model: r.model
     };
+  };
+
+  /* ---------------- TTS (성우 나레이션) ---------------- */
+  function b64ToBytes(b64) {
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  SB.ai.findTTSModel = async function () {
+    const key = SB.api.getKey();
+    if (!key) return '';
+    try {
+      const res = await fetch(BASE + '/models?pageSize=1000&key=' + encodeURIComponent(key));
+      if (!res.ok) return '';
+      const body = await res.json();
+      const names = ((body && body.models) || []).map(function (m) {
+        return { name: String(m.name || '').replace(/^models\//, ''), methods: m.supportedGenerationMethods || [] };
+      }).filter(function (m) { return /tts|speech/i.test(m.name); });
+      if (!names.length) return '';
+      const stable = names.filter(function (m) { return !/preview|exp/.test(m.name); });
+      return (stable[0] || names[0]).name;
+    } catch (e) { return ''; }
+  };
+
+  SB.ai.tts = async function (text, voiceName, styleText) {
+    const key = SB.api.getKey();
+    if (!key) throw new Error('API 키가 없습니다.');
+    const model = await SB.ai.findTTSModel();
+    if (!model) throw new Error('이 키로 사용할 수 있는 TTS 모델이 없습니다.');
+    const style = styleText || 'Read the following Korean narration naturally, like a professional Korean voice actor in a shopping short-form video.';
+    const ctrl = new AbortController();
+    const timer = setTimeout(function () { ctrl.abort(); }, 60000);
+    try {
+      const res = await fetch(BASE + '/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(key), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: ctrl.signal,
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: style + '\n\n' + text }] }],
+          generationConfig: {
+            responseModalities: ['AUDIO'],
+            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voiceName || 'Kore' } } }
+          }
+        })
+      });
+      const body = await res.json().catch(function () { return null; });
+      if (!res.ok) throw new Error(errMsg(res.status, body));
+      const part = body && body.candidates && body.candidates[0] && body.candidates[0].content &&
+        body.candidates[0].content.parts && body.candidates[0].content.parts[0];
+      const inline = part && part.inlineData;
+      if (!inline || !inline.data) throw new Error('음성 응답이 비어 있습니다.');
+      const mime = inline.mimeType || 'audio/L16;rate=24000';
+      const rate = parseInt((mime.match(/rate=(\d+)/) || [])[1] || '24000', 10);
+      const bytes = b64ToBytes(inline.data);
+      const pcm = new Int16Array(bytes.buffer, 0, Math.floor(bytes.length / 2));
+      const f32 = new Float32Array(pcm.length);
+      for (let i = 0; i < pcm.length; i++) f32[i] = pcm[i] / 32768;
+      const ctx = SB.audio.ctx() || (SB.audio.ensure ? SB.audio.ensure() : null);
+      if (!ctx) throw new Error('오디오를 준비하지 못했습니다.');
+      const buf = ctx.createBuffer(1, f32.length, rate);
+      buf.getChannelData(0).set(f32);
+      return { buffer: buf, duration: buf.duration, model: model };
+    } finally { clearTimeout(timer); }
   };
 })();
