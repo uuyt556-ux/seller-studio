@@ -12,14 +12,15 @@
   const CACHE_KEY = 'sb.models.v2';
   const CACHE_MS = 6 * 60 * 60 * 1000;
 
-  /* 안정적으로 오래 살아있는 모델 후보 (탐색 실패 시 폴백) */
+  /* 안정적으로 오래 살아있는 모델 후보 (탐색 실패 시 폴백)
+     2026-12 현재 최신 안정: 3.8 Flash / 3.5 Flash-Lite (2.5 계열은 12-01부터 자동 라우팅) */
   const KNOWN = [
-    'gemini-2.5-flash',
+    'gemini-3.8-flash',
+    'gemini-3.5-flash-lite',
+    'gemini-3.6-flash',
+    'gemini-3.1-flash-lite',
     'gemini-2.5-flash-lite',
-    'gemini-2.0-flash',
-    'gemini-2.5-pro',
-    'gemini-1.5-flash',
-    'gemini-1.5-flash-8b'
+    'gemini-2.5-flash'
   ];
 
   /* ---------------- 오류 메시지 ---------------- */
@@ -114,20 +115,10 @@
   }
 
   /* ---------------- 호출 ---------------- */
-  async function callOnce(model, key, prompt, opts) {
-    const o = opts || {};
+  async function postOnce(model, key, payload, timeoutMs) {
     const ctrl = new AbortController();
-    const timer = setTimeout(function () { ctrl.abort(); }, o.timeout || 90000);
+    const timer = setTimeout(function () { ctrl.abort(); }, timeoutMs || 90000);
     try {
-      const payload = {
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: o.temperature == null ? 0.9 : o.temperature,
-          topP: 0.95,
-          maxOutputTokens: o.maxTokens || 8192
-        }
-      };
-      if (o.json !== false) payload.generationConfig.responseMimeType = 'application/json';
       const res = await fetch(BASE + '/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(key), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -170,6 +161,23 @@
       throw classify(e);
     } finally {
       clearTimeout(timer);
+    }
+  }
+
+  async function callOnce(model, key, prompt, opts) {
+    const o = opts || {};
+    const contents = [{ role: 'user', parts: [{ text: prompt }] }];
+    // 1차: JSON 모드 + 길이 한도 (temp/topP 같은 샘플링 값은 최신 모델에서 거절될 수 있어 보내지 않는다)
+    const full = { contents: contents, generationConfig: { maxOutputTokens: o.maxTokens || 8192 } };
+    if (o.json !== false) full.generationConfig.responseMimeType = 'application/json';
+    try {
+      return await postOnce(model, key, full, o.timeout);
+    } catch (e) {
+      // 400 INVALID_ARGUMENT: 새 API에서 빠진 설정일 수 있으니 최소 payload로 한 번 더
+      const argProblem = e.status === 400 && /invalid|unsupported|unknown|not supported|cannot|temperature|top_?p|responseMimeType/i.test((e.detail || '') + ' ' + (e.message || ''));
+      if (!argProblem) throw e;
+      const minimal = { contents: contents };
+      return await postOnce(model, key, minimal, o.timeout);
     }
   }
 
