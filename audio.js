@@ -296,8 +296,8 @@
     // 꼬리 페이드
     const fade = Math.min(1200, Math.floor(len * 0.06));
     for (let i = 0; i < fade; i++) arr[len - 1 - i] *= i / fade;
-    let ctor = window.AudioContext || window.webkitAudioContext;
-    const refCtx = A.ctx || (ctor ? new ctor() : null);
+    let refCtx = A.ctx;
+    if (!refCtx) { try { refCtx = ensureCtx(); } catch (e) { refCtx = null; } }
     if (!refCtx) return null;
     const buf = refCtx.createBuffer(1, len, sr);
     buf.getChannelData(0).set(arr);
