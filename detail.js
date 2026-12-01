@@ -787,11 +787,16 @@
 
   function htmlDocument() {
     const css = exportCSS();
+    const f = SB.fonts ? SB.fonts.find(D.font) : null;
+    const googleFam = f && f.id !== 'pretendard'
+      ? '&family=' + encodeURIComponent(f.family.replace(/"/g, '')).replace(/%20/g, '+') + ':wght@400;700'
+      : '';
     return '<!doctype html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n' +
       '<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
       '<meta name="color-scheme" content="light only">\n' +
       '<title>' + U.esc(D.input.name) + ' 상세페이지</title>\n' +
-      '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+KR:wght@700&display=swap">\n' +
+      '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n' +
+      '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+KR:wght@700' + googleFam + '&display=swap">\n' +
       '<style>\n:root{color-scheme:light only}\n' +
       'body{margin:0;background:#eef1f7;font-family:' + fam().replace(/"/g, "'") + ';-webkit-font-smoothing:antialiased}\n' +
       '.sp-wrap{width:860px;margin:0 auto;background:#fff}\n' + css + '\n' +
