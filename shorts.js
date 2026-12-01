@@ -860,7 +860,11 @@
     }
 
     let acc = 0, last = performance.now();
+    let wakeFrame = null;
+    /* 중지 버튼이 취소한 프레임을 기다리며 멈추지 않도록, 깨우는 함수를 밖에 둔다 */
+    S.frameWake = function () { if (wakeFrame) { const w = wakeFrame; wakeFrame = null; w(); } };
     await new Promise(function (resolve) {
+      wakeFrame = resolve;
       function frame(now) {
         if (!S.rendering) return resolve();
         const dt = Math.min(120, now - last);
@@ -877,12 +881,16 @@
       }
       S.raf = requestAnimationFrame(frame);
     });
+    S.frameWake = null;
+    wakeFrame = null;
 
     if (SB.audio) { SB.audio.stop(); try { if (S.narrSrc) S.narrSrc.stop(); } catch (e) {} }
     releaseWakeLock();
 
     if (!S.rendering) {
       metaEl.textContent = '렌더링을 중지했습니다.';
+      bar.style.width = '0%';
+      pctEl.textContent = '0%';
       try { rec.stop(); } catch (e) {}
       S.rendering = false;
       resetRenderBtn();
@@ -995,6 +1003,7 @@
       const label = S.blob ? '쇼츠 영상 다시 생성' : '쇼츠 영상 생성하기';
       if (DOCK.renderLabel.textContent !== label) DOCK.renderLabel.textContent = label;
       if (!DOCK.renderPct.hidden) DOCK.renderPct.hidden = true;
+      if (DOCK.renderPct.textContent) DOCK.renderPct.textContent = '';
     }
     DOCK.render.classList.toggle('is-stop', rendering);
 
@@ -1033,6 +1042,7 @@
     if (!S.rendering) return;
     S.rendering = false;
     cancelAnimationFrame(S.raf);
+    if (S.frameWake) S.frameWake();
     if (SB.audio) { SB.audio.stop(); try { if (S.narrSrc) S.narrSrc.stop(); } catch (e) {} }
     releaseWakeLock();
     try { if (S.recorder) S.recorder.stop(); } catch (e) {}
