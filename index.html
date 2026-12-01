@@ -11,15 +11,15 @@
 <meta property="og:title" content="셀러부스트 AI — 쇼츠·상세페이지 올인원 스튜디오">
 <meta property="og:description" content="사진·영상 몇 개 → AI 성우 나레이션이 들어간 15초 쇼츠 + 860px 상세페이지 + SEO 상품명·태그. 와디즈 서포터 전용.">
 <meta property="og:type" content="website">
-<link rel="icon" href="favicon.svg?v=1.5.0" type="image/svg+xml">
+<link rel="icon" href="favicon.svg?v=1.5.1" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Black+Han+Sans&family=Cute+Font&family=Do+Hyeon&family=East+Sea+Dokdo&family=Gaegu:wght@400;700&family=Gamja+Flower&family=Gasoek+One&family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Hahmlet:wght@400;700;900&family=Hi+Melody&family=IBM+Plex+Sans+KR:wght@400;500;700&family=Jua&family=Nanum+Brush+Script&family=Nanum+Gothic+Coding:wght@400;700&family=Nanum+Pen+Script&family=Noto+Serif+KR:wght@400;700;900&family=Song+Myung&family=Yeon+Sung&display=swap">
-<link rel="stylesheet" href="style.css?v=1.5.0">
+<link rel="stylesheet" href="style.css?v=1.5.1">
 <noscript><style>.intro{display:none!important}</style></noscript>
 </head>
-<body>
+<body class="tab-shorts">
 
 <!-- ================= 인트로 스플래시 (v1.2) ================= -->
 <div class="intro" id="sb-intro" role="dialog" aria-modal="true" aria-label="셀러부스트 AI 시작 화면">
@@ -118,7 +118,7 @@
         <svg viewBox="11.5 12 41 43" fill="none"><defs><linearGradient id="bmGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fdf2d2"/><stop offset="1" stop-color="#e2b558"/></linearGradient></defs><rect x="15" y="24.5" width="34" height="26.5" rx="8" stroke="#fff" stroke-width="4.6"/><path d="M24.5 25v-2.6a7.5 7.5 0 0 1 15 0V25" stroke="#fff" stroke-width="4.6" stroke-linecap="round"/><path d="M28.8 33.4 37.4 38 28.8 42.6Z" fill="url(#bmGold)" stroke="url(#bmGold)" stroke-width="2.6" stroke-linejoin="round"/></svg>
       </span>
       <span class="brand-text">
-        <span class="brand-name">셀러부스트 AI <span class="ver-badge">v1.5</span></span>
+        <span class="brand-name">셀러부스트 AI <span class="ver-badge">v1.5.1</span></span>
         <span class="brand-sub">쇼츠 · 상세페이지 스튜디오</span>
       </span>
     </a>
@@ -148,7 +148,7 @@
     <div class="wrap">
       <div class="hero-grid">
         <div>
-          <span class="eyebrow">원철프로그램연구소 · SELLERBOOST AI v1.5</span>
+          <span class="eyebrow">원철프로그램연구소 · SELLERBOOST AI v1.5.1</span>
           <h1>사진과 영상 몇 개면,<br><span class="mark">쇼츠 영상</span>과 <span class="mark">상세페이지</span>가 완성됩니다</h1>
           <p class="lead">
             상품 사진·동영상을 올리고 소구점만 적어 주세요. AI가 성격이 다른 <b>대본 3안</b>과 컷 자막을 만들고,
@@ -672,6 +672,31 @@
 
     </div>
   </section>
+
+  <!-- ================= 하단 생성·다운로드 도크 (v1.5.1) — 쇼츠 탭에서만 표시 ================= -->
+  <section class="shorts-dock" id="s-dock" aria-label="쇼츠 영상 생성과 다운로드">
+    <div class="wrap dock-in">
+      <div class="dock-status">
+        <div class="dock-line">
+          <span class="dock-tag" id="s-dock-tag">준비</span>
+          <span class="dock-meta" id="s-dock-meta" aria-live="polite">대본을 만든 뒤 [🎬 쇼츠 영상 생성하기]를 누르면 진행률이 여기 표시됩니다</span>
+          <span class="dock-pct" id="s-dock-pct">0%</span>
+        </div>
+        <div class="dock-bar" role="progressbar" aria-label="쇼츠 렌더링 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="s-dock-bar"><i id="s-dock-progress"></i></div>
+      </div>
+      <div class="dock-actions">
+        <button class="btn dock-btn dock-btn-render" id="s-dock-render" type="button">
+          <span class="dk-ico" id="s-dock-render-ico" aria-hidden="true">🎬</span>
+          <span class="dk-label" id="s-dock-render-label">쇼츠 영상 생성하기</span>
+          <span class="dk-chip" id="s-dock-render-pct" hidden>0%</span>
+        </button>
+        <button class="btn dock-btn dock-btn-download" id="s-dock-download" type="button" disabled>
+          <span class="dk-ico" aria-hidden="true">⬇</span>
+          <span class="dk-label" id="s-dock-download-label">완성 영상 다운로드</span>
+        </button>
+      </div>
+    </div>
+  </section>
 </main>
 
 <footer class="site-foot">
@@ -683,7 +708,7 @@
       셀러부스트 AI
     </div>
     <div class="foot-meta">
-      <b>원철프로그램연구소</b> · 셀러부스트 AI <b class="ver-badge">v1.5</b> · 와디즈 서포터 에디션<br>
+      <b>원철프로그램연구소</b> · 셀러부스트 AI <b class="ver-badge">v1.5.1</b> · 와디즈 서포터 에디션<br>
       사진은 브라우저에서만 처리되며 서버에 저장되지 않습니다. · 문의: 원철프로그램연구소
     </div>
   </div>
@@ -826,14 +851,14 @@
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
-<script src="core.js?v=1.5.0" defer></script>
-<script src="fonts.js?v=1.5.0" defer></script>
-<script src="audio.js?v=1.5.0" defer></script>
-<script src="media.js?v=1.5.0" defer></script>
-<script src="sample.js?v=1.5.0" defer></script>
-<script src="gemini.js?v=1.5.0" defer></script>
-<script src="shorts.js?v=1.5.0" defer></script>
-<script src="detail.js?v=1.5.0" defer></script>
-<script src="promptbook.js?v=1.5.0" defer></script>
+<script src="core.js?v=1.5.1" defer></script>
+<script src="fonts.js?v=1.5.1" defer></script>
+<script src="audio.js?v=1.5.1" defer></script>
+<script src="media.js?v=1.5.1" defer></script>
+<script src="sample.js?v=1.5.1" defer></script>
+<script src="gemini.js?v=1.5.1" defer></script>
+<script src="shorts.js?v=1.5.1" defer></script>
+<script src="detail.js?v=1.5.1" defer></script>
+<script src="promptbook.js?v=1.5.1" defer></script>
 </body>
 </html>

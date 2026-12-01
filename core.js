@@ -420,6 +420,8 @@
     const panels = util.$$('.panel');
     tabs.forEach(t => t.setAttribute('aria-selected', String(t.dataset.tab === name)));
     panels.forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
+    /* 하단 생성·다운로드 도크는 쇼츠 탭에서만 보인다 (v1.5.1) */
+    document.body.classList.toggle('tab-shorts', name === 'shorts');
     const el = document.getElementById('panel-' + name);
     if (el) {
       const y = el.getBoundingClientRect().top + window.scrollY - 122;

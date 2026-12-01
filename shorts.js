@@ -871,6 +871,7 @@
         bar.style.width = (p * 100).toFixed(1) + '%';
         pctEl.textContent = Math.round(p * 100) + '%';
         metaEl.textContent = '렌더링 ' + U.fmtTime(acc) + ' / ' + U.fmtTime(totalMs);
+        dockSync();
         if (acc >= totalMs) return resolve();
         S.raf = requestAnimationFrame(frame);
       }
@@ -919,6 +920,7 @@
     metaEl.textContent = '완료 · ' + secs + '초 · ' + mb + 'MB (' + (hasAudio && narrOn ? '성우 나레이션 ' + S.voiceRate.toFixed(2) + 'x' : '무음') + ')';
     dlBtn.disabled = false;
     document.getElementById('s-preview-play').disabled = false;
+    dockSync();
     SB.toast('영상이 완성됐습니다. 아래에서 재생하거나 저장하세요.', 'ok', 4000);
     try { await video.play(); } catch (e) {}
   }
@@ -928,6 +930,103 @@
     if (!btn) return;
     btn.textContent = '🎬 영상 렌더링 시작';
     btn.classList.add('btn-gold'); btn.classList.remove('btn-ghost');
+    dockSync();
+  }
+
+  /* ================= 하단 생성·다운로드 도크 (v1.5.1) ================= */
+  const DOCK = {};
+  const DOCK_IDLE_META = '대본을 만든 뒤 [🎬 쇼츠 영상 생성하기]를 누르면 진행률이 여기 표시됩니다';
+
+  function dockCache() {
+    DOCK.root = document.getElementById('s-dock');
+    if (!DOCK.root) return false;
+    DOCK.tag = document.getElementById('s-dock-tag');
+    DOCK.meta = document.getElementById('s-dock-meta');
+    DOCK.pct = document.getElementById('s-dock-pct');
+    DOCK.bar = document.getElementById('s-dock-bar');
+    DOCK.fill = document.getElementById('s-dock-progress');
+    DOCK.render = document.getElementById('s-dock-render');
+    DOCK.renderIco = document.getElementById('s-dock-render-ico');
+    DOCK.renderLabel = document.getElementById('s-dock-render-label');
+    DOCK.renderPct = document.getElementById('s-dock-render-pct');
+    DOCK.dl = document.getElementById('s-dock-download');
+    return true;
+  }
+
+  /* 상단(#s-render·#s-download·#s-progress·#s-pct·#s-meta)과 상태를 그대로 맞춘다 */
+  function dockSync() {
+    if (!DOCK.root) return;
+    const metaSrc = document.getElementById('s-meta');
+    const pctSrc = document.getElementById('s-pct');
+    const barSrc = document.getElementById('s-progress');
+    const rendering = !!S.rendering;
+    const hasBlob = !!S.blob && !rendering;
+    const metaText = (metaSrc && metaSrc.textContent) || '';
+    const pctText = (pctSrc && pctSrc.textContent) || '0%';
+    const width = (barSrc && barSrc.style.width) || '0%';
+
+    let tag = '준비';
+    if (rendering) tag = '렌더링 중';
+    else if (/중지/.test(metaText)) tag = '중지됨';
+    else if (S.blob) tag = '완성';
+
+    if (DOCK.tag.textContent !== tag) DOCK.tag.textContent = tag;
+    DOCK.root.classList.toggle('is-rendering', rendering);
+    DOCK.root.classList.toggle('is-done', !rendering && !/중지/.test(metaText) && !!S.blob);
+    DOCK.root.classList.toggle('is-stopped', /중지/.test(metaText));
+
+    const dockMeta = (!metaText || metaText === '대기 중')
+      ? (S.blob ? '완성된 영상은 아래 [⬇ 완성 영상 다운로드]로 저장하세요' : DOCK_IDLE_META)
+      : metaText;
+    if (DOCK.meta.textContent !== dockMeta) DOCK.meta.textContent = dockMeta;
+    if (DOCK.pct.textContent !== pctText) DOCK.pct.textContent = pctText;
+    const showPct = rendering || !!S.blob;
+    if (DOCK.pct.hidden !== !showPct) DOCK.pct.hidden = !showPct;
+    if (DOCK.fill.style.width !== width) DOCK.fill.style.width = width;
+    DOCK.bar.setAttribute('aria-valuenow', String(Math.round(parseFloat(pctText) || 0)));
+
+    if (rendering) {
+      if (DOCK.renderIco.textContent !== '■') DOCK.renderIco.textContent = '■';
+      if (DOCK.renderLabel.textContent !== '렌더링 중지') DOCK.renderLabel.textContent = '렌더링 중지';
+      if (DOCK.renderPct.hidden) DOCK.renderPct.hidden = false;
+      if (DOCK.renderPct.textContent !== pctText) DOCK.renderPct.textContent = pctText;
+    } else {
+      if (DOCK.renderIco.textContent !== '🎬') DOCK.renderIco.textContent = '🎬';
+      const label = S.blob ? '쇼츠 영상 다시 생성' : '쇼츠 영상 생성하기';
+      if (DOCK.renderLabel.textContent !== label) DOCK.renderLabel.textContent = label;
+      if (!DOCK.renderPct.hidden) DOCK.renderPct.hidden = true;
+    }
+    DOCK.render.classList.toggle('is-stop', rendering);
+
+    DOCK.dl.disabled = !hasBlob;
+    DOCK.dl.classList.toggle('is-ready', hasBlob);
+  }
+
+  function downloadVideo() {
+    if (!S.blob) { SB.toast('먼저 [🎬 쇼츠 영상 생성하기]를 눌러 영상을 만들어 주세요.', 'err'); return; }
+    const ext = (S.blob.type || '').indexOf('mp4') >= 0 ? 'mp4' : 'webm';
+    U.download(S.blob, U.safeName(state.name, 'shorts') + '_쇼츠_' + S.duration + 's.' + ext);
+    SB.toast('영상 파일을 저장했습니다.', 'ok');
+  }
+
+  function dockBind() {
+    if (!dockCache()) return;
+    DOCK.render.addEventListener('click', async function () {
+      if (!S.rendering) await prepareNarration();
+      startRender();
+    });
+    DOCK.dl.addEventListener('click', downloadVideo);
+    /* 도크 높이를 CSS 변수로 넘겨 알림(toast)이 버튼을 가리지 않게 한다 */
+    if (window.ResizeObserver) {
+      const syncH = function () {
+        const h = DOCK.root.offsetHeight || 0;
+        document.documentElement.style.setProperty('--dock-h', h + 'px');
+      };
+      new ResizeObserver(syncH).observe(DOCK.root);
+      window.addEventListener('resize', syncH);
+      syncH();
+    }
+    dockSync();
   }
 
   function stopRender() {
@@ -1201,12 +1300,7 @@
       SB.toast('음성을 멈췄습니다.', 'ok', 1400);
     });
 
-    document.getElementById('s-download').addEventListener('click', function () {
-      if (!S.blob) { SB.toast('먼저 렌더링을 해 주세요.', 'err'); return; }
-      const ext = (S.blob.type || '').indexOf('mp4') >= 0 ? 'mp4' : 'webm';
-      U.download(S.blob, U.safeName(state.name, 'shorts') + '_쇼츠_' + S.duration + 's.' + ext);
-      SB.toast('영상 파일을 저장했습니다.', 'ok');
-    });
+    document.getElementById('s-download').addEventListener('click', downloadVideo);
 
     document.getElementById('s-preview-play').addEventListener('click', function () {
       const v = document.getElementById('s-video');
@@ -1260,6 +1354,7 @@
     bindSpeedUI();
     renderFontUI();
     narrateEnough();
+    dockBind();
 
     if (SB.access.isDemo()) {
       const params = (function () { try { return new URLSearchParams(location.search); } catch (e) { return null; } })();
