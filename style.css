@@ -1021,42 +1021,6 @@ body.intro-lock { overflow: hidden; }
 .switch input:checked + .sw-track::after { transform: translateX(17px); }
 #s-narrate-wrap.disabled { opacity: .55; }
 
-/* ---- BGM 30곡 ---- */
-.fchips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-.bgm-list {
-  display: grid; gap: 6px; max-height: 286px; overflow-y: auto; padding-right: 4px;
-  scrollbar-width: thin;
-}
-.bgm-item {
-  display: flex; align-items: center; gap: 10px; padding: 9px 11px;
-  border: 1px solid var(--line); border-radius: 11px; background: #fff; cursor: pointer;
-  transition: border-color .15s, background .15s;
-}
-.bgm-item:hover { border-color: var(--indigo-300); background: #fbfbff; }
-.bgm-item.on { border-color: var(--indigo-600); background: #f7f7ff; box-shadow: 0 0 0 2px rgba(79, 70, 229, .08); }
-.bi-play {
-  width: 26px; height: 26px; border-radius: 50%; background: var(--bg-soft); color: var(--indigo);
-  font-size: 9px; font-weight: 900; display: grid; place-items: center; flex: none;
-}
-.bgm-item.on .bi-play { background: var(--indigo); color: #fff; }
-.bi-main { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.bi-main b { font-size: 12.5px; font-weight: 900; color: var(--ink); letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bi-main span { font-size: 10.5px; font-weight: 700; color: var(--muted); }
-.bi-eq { margin-left: auto; display: flex; align-items: flex-end; gap: 2px; height: 16px; opacity: 0; }
-.bi-eq i { width: 3px; background: var(--indigo-600); border-radius: 2px; height: 30%; }
-.bgm-item.on .bi-eq { opacity: 1; }
-.bgm-item.on .bi-eq i { animation: eqb .9s ease-in-out infinite; }
-.bgm-item.on .bi-eq i:nth-child(2) { animation-delay: .18s; }
-.bgm-item.on .bi-eq i:nth-child(3) { animation-delay: .36s; }
-@keyframes eqb { 0%, 100% { height: 25%; } 50% { height: 100%; } }
-.bgm-controls {
-  display: flex; align-items: center; gap: 12px; margin-top: 12px; flex-wrap: wrap;
-  padding-top: 11px; border-top: 1px dashed var(--line);
-}
-.vol { display: flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 800; color: var(--slate); }
-.vol input[type=range] { width: 132px; accent-color: var(--indigo-600); }
-.vol span { font-size: 11px; font-weight: 800; color: var(--muted); min-width: 30px; }
-
 /* ---- 폰트 20종 ---- */
 .font-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(146px, 1fr)); gap: 8px; max-height: 340px; overflow-y: auto; padding-right: 4px; }
 .font-item {
@@ -1118,8 +1082,73 @@ body.intro-lock { overflow: hidden; }
    v1.4 — 모바일에서 BGM 목록·속도 조절을 조금 더 넉넉하게
    ========================================================================== */
 @media (max-width: 720px) {
-  .bgm-list { max-height: 420px; }
   .voice-speed { padding: 13px 14px 15px; }
   .voice-speed input[type=range] { height: 30px; }
   .vs-presets .fchip { height: 34px; padding: 0 13px; font-size: 12px; }
+}
+
+/* ==========================================================================
+   v1.5 — 버전 배지 · 대본 3안 · 오류 상세 · 성우 미리듣기 상태
+   ========================================================================== */
+.ver-badge {
+  display: inline-block; vertical-align: middle; margin-left: 5px;
+  font-size: 10px; font-weight: 900; letter-spacing: .01em;
+  color: #6b3a00; background: linear-gradient(180deg, #fde9b0, #f5cf6b);
+  border: 1px solid #e3b558; border-radius: 999px;
+  padding: 1px 7px;
+}
+.foot-meta .ver-badge {
+  font-size: 10.5px; color: #3b2a00; background: #f7e3a8; border-color: #d9b969;
+}
+
+/* 폰트 카테고리 칩 (BGM 섹션 제거 후에도 사용) */
+.fchips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+
+/* ---- 대본 3안 선택 ---- */
+.var-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 0 0 9px; }
+.var-head b { font-size: 13px; font-weight: 900; color: var(--ink); letter-spacing: -.02em; }
+.var-head span { font-size: 11px; font-weight: 700; color: var(--muted); }
+.var-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.var-card {
+  text-align: left; display: flex; flex-direction: column; gap: 5px; cursor: pointer;
+  border: 1px solid var(--line-strong); border-radius: 12px; background: #fff; padding: 11px 12px;
+  transition: border-color .15s, box-shadow .15s, background .15s; font: inherit;
+}
+.var-card:hover { border-color: var(--indigo-300); }
+.var-card.on { border-color: var(--indigo-600); background: #f7f7ff; box-shadow: 0 0 0 2px rgba(79, 70, 229, .10); }
+.var-card .vc-top { display: flex; align-items: center; gap: 6px; }
+.var-card .vc-short { font-size: 13px; font-weight: 900; color: var(--indigo); }
+.var-card .vc-top b { font-size: 12.5px; font-weight: 900; color: var(--ink); letter-spacing: -.02em; }
+.var-card .vc-pick {
+  margin-left: auto; font-size: 9.5px; font-weight: 900; color: var(--muted);
+  background: var(--bg-soft); border-radius: 999px; padding: 2px 7px; white-space: nowrap;
+}
+.var-card.on .vc-pick { background: var(--indigo-600); color: #fff; }
+.var-card .vc-desc { font-size: 10.5px; font-weight: 700; color: var(--muted); line-height: 1.4; }
+.var-card .vc-hook { font-size: 11.5px; font-weight: 800; color: #334155; line-height: 1.45; }
+.var-card .vc-cuts { font-size: 10px; font-weight: 800; color: #94a3b8; }
+
+/* ---- AI 오류 상세 상자 ---- */
+.err-box { margin: 10px 0 12px; border: 1px solid #fecaca; background: #fff5f5; border-radius: 12px; padding: 12px 13px; }
+.err-head { font-size: 12.5px; font-weight: 900; color: #b91c1c; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.err-head code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; background: #fee2e2; color: #991b1b; border-radius: 6px; padding: 1px 6px; }
+.err-msg { margin-top: 6px; font-size: 12px; font-weight: 700; color: #7f1d1d; line-height: 1.5; }
+.err-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.err-meta span { font-size: 10.5px; font-weight: 700; color: #7c4a4a; background: #fff; border: 1px solid #fecaca; border-radius: 7px; padding: 2px 7px; word-break: break-all; }
+.err-meta b { color: #b91c1c; margin-right: 3px; }
+.err-raw {
+  margin: 8px 0 0; max-height: 150px; overflow: auto; font-size: 10.5px; line-height: 1.5;
+  color: #7f1d1d; background: #fff; border: 1px solid #fecaca; border-radius: 8px; padding: 8px 9px;
+  white-space: pre-wrap; word-break: break-word; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.err-act { display: flex; gap: 6px; margin-top: 9px; flex-wrap: wrap; }
+
+/* 성우 미리듣기 상태 */
+.vc-play.busy { border-color: var(--gold-600); color: var(--gold-600); animation: vcpulse 1s ease-in-out infinite; }
+.fv-miss { opacity: .5; text-decoration: underline dotted #f87171; }
+
+@media (max-width: 720px) {
+  .var-cards { grid-template-columns: 1fr; }
+  .var-card { padding: 10px 11px; }
+  .var-card .vc-hook { font-size: 12px; }
 }

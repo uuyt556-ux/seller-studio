@@ -10,7 +10,7 @@
   const U = SB.util;
   const DW = 860;
 
-  const D = { photos: [], data: null, input: null, canvas: null, font: 'pretendard' };
+  const D = { photos: [], data: null, input: null, canvas: null, font: 'gowundodum' };
 
   function fam() { return SB.fonts ? SB.fonts.stack(D.font) : '"Pretendard","Noto Sans KR",sans-serif'; }
 
@@ -240,6 +240,7 @@
     btn.disabled = true;
     btn.innerHTML = '<span class="spin"></span> 생성 중';
     note.textContent = 'AI가 상세 카피와 SEO 요소를 만들고 있습니다…';
+    if (SB.hideAiError) SB.hideAiError('d-gen-err');
 
     try {
       if (!SB.access.consume()) { SB.openLicense(); return; }
@@ -255,7 +256,8 @@
       SB.toast('상세페이지가 완성됐습니다.', 'ok');
       document.getElementById('d-seo-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (e) {
-      note.textContent = '생성 실패: ' + (e.message || e);
+      note.textContent = '생성 실패 — 원인을 아래에 그대로 표시했습니다(상태코드·구글 메시지·시도 모델).';
+      if (SB.showAiError) SB.showAiError('d-gen-err', e, '상세페이지 생성 실패');
       SB.toast('생성 실패: ' + (e.message || e), 'err', 6000);
     } finally {
       btn.disabled = false;

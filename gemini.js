@@ -1,10 +1,11 @@
 /* =========================================================================
-   셀러부스트 AI — gemini.js  v1.4
+   셀러부스트 AI — gemini.js  v1.5
    Gemini API 연동 (BYO API 키) · 실제 존재하는 모델만 사용
-   · 2.5 계열 '생각(thinking)' 토큰이 출력을 잡아먹는 문제 차단 (thinkingBudget:0)
+   · 2.5 계열 '생각(thinking)' 토큰이 출력을 잡아먹는 문제 차단 (thinkingBudget:0, 실패 시 자동 제거)
    · 모델 자동 탐색 → 검증된 후보 목록 → 한도(429)·혼잡(503) 시 다음 모델로 자동 전환
-   · 견고한 JSON 파서(코드펜스·잘린 응답·따옴표 오류 복구) · 명확한 오류 메시지
-   · TTS(성우 나레이션) 지원
+   · 대본 3가지 버전(후킹/공감/특가) 동시 생성
+   · 오류는 HTTP 상태코드 + 구글 원문 메시지 + 시도 경로까지 보존 (화면에 그대로 표시)
+   · TTS(성우 나레이션) — 보이스 10종 1:1 매핑
    ========================================================================= */
 (function () {
   'use strict';
@@ -15,24 +16,23 @@
   const CACHE_MS = 6 * 60 * 60 * 1000;
 
   /* 2026-12 기준 실제로 공개된 모델만 (앞쪽일수록 우선)
+     - 1.5 계열은 종료(deprecated)되어 404만 돌려주므로 뺐다.
      - 3.x / 3.8 / 3.6 같은 이름은 존재하지 않는다. 여기에 넣으면 404만 돌아온다. */
   const KNOWN = [
     'gemini-2.5-flash',
     'gemini-2.5-flash-lite',
     'gemini-2.0-flash',
     'gemini-2.0-flash-lite',
-    'gemini-2.5-pro',
-    'gemini-1.5-flash',
-    'gemini-1.5-flash-8b'
+    'gemini-2.5-pro'
   ];
 
-  /* '생각' 기능이 있어 출력 토큰을 나눠 쓰는 모델 (2.5 계열) */
+  /* '생각' 기능이 있어 출력 토큰을 나눠 쓰는 모델 (2.5 flash 계열만) */
   function hasThinking(model) {
-    return /gemini-2\.5/.test(model) && !/pro/.test(model);
+    return /^gemini-2\.5-(flash|flash-lite)/.test(String(model));
   }
-  /* thinking을 꺼도 되는 모델 (pro 계열은 끌 수 없음) */
+  /* thinking을 꺼도 되는 모델 (2.5 flash/flash-lite만 · pro는 끌 수 없음, 2.0/1.5는 항목 자체가 없음) */
   function canDisableThinking(model) {
-    return /gemini-2\.5/.test(model) && !/-pro/.test(model);
+    return /^gemini-2\.5-(flash|flash-lite)/.test(String(model));
   }
 
   /* ---------------- 오류 메시지 ---------------- */
@@ -182,12 +182,21 @@
         const err = new Error(errMsg(res.status, body));
         err.status = res.status;
         err.detail = (body && body.error && body.error.message) || '';
+        err.googleMessage = err.detail;
+        err.googleStatus = (body && body.error && body.error.status) || '';
+        err.raw = String(text || '').slice(0, 4000);
+        err.model = model;
+        err.kind = 'http';
         throw err;
       }
       const fb = body && body.promptFeedback;
       if (fb && fb.blockReason) {
         const e = new Error('요청이 안전 정책으로 차단되었습니다(' + fb.blockReason + '). 표현을 조금 바꿔 다시 시도해 주세요.');
         e.status = 0;
+        e.googleMessage = 'blockReason: ' + fb.blockReason;
+        e.raw = String(text || '').slice(0, 2000);
+        e.model = model;
+        e.kind = 'blocked';
         throw e;
       }
       const cand = body && body.candidates && body.candidates[0];
@@ -200,6 +209,10 @@
           : 'AI가 빈 응답을 보냈습니다' + (reason ? '(' + reason + ')' : '') + '. 다시 시도해 주세요.');
         e.status = 0;
         e.emptyResult = true;
+        e.model = model;
+        e.googleMessage = 'finishReason: ' + (reason || '(없음)') + (cand && cand.finishMessage ? ' · ' + cand.finishMessage : '');
+        e.raw = String(text || '').slice(0, 2000);
+        e.kind = 'empty';
         throw e;
       }
       return out;
@@ -207,8 +220,12 @@
       if (e && e.name === 'AbortError') {
         const err = new Error('AI 응답이 너무 늦습니다(시간 초과). 잠시 후 다시 시도해 주세요.');
         err.status = 0;
+        err.model = model;
+        err.kind = 'timeout';
+        err.googleMessage = '요청 시간 초과 ' + Math.round((timeoutMs || 75000) / 1000) + '초';
         throw err;
       }
+      if (e && !e.model) e.model = model;
       throw classify(e);
     } finally {
       clearTimeout(timer);
@@ -272,10 +289,19 @@
       }
     }
     if (lastErr && lastErr.status === 429) {
+      const raw = { g: lastErr.googleMessage, r: lastErr.raw, m: lastErr.model, k: lastErr.kind };
       lastErr = new Error('무료 등급 요청 한도를 넘었습니다(429). 1~2분 뒤 다시 시도해 주세요. (시도: ' + tried.join(' → ') + ')');
       lastErr.status = 429;
+      lastErr.googleMessage = raw.g || '';
+      lastErr.raw = raw.r || '';
+      lastErr.kind = raw.k || 'http';
+      lastErr.model = raw.m || '';
     } else if (lastErr && tried.length) {
       try { lastErr.message += ' (시도: ' + tried.join(' → ') + ')'; } catch (e) {}
+    }
+    if (lastErr) {
+      lastErr.tried = tried.join(' → ');
+      SB.ai.lastError = lastErr;
     }
     throw lastErr || new Error('사용할 수 있는 Gemini 모델을 찾지 못했습니다. [🔑 내 API 키]에서 모델을 바꿔 보세요.');
   }
@@ -371,77 +397,185 @@
     return { model: r.model, total: models.length, best: models[0] || r.model };
   };
 
-  /* ---------------- 쇼츠 대본 ---------------- */
-  SB.ai.generateShorts = async function (input) {
-    const key = SB.api.getKey();
-    if (!key) {
-      await SB.util.sleep(700);
-      return SB.sample.shortsScript(input);
+  /* ---------------- 쇼츠 대본 : 성격이 다른 3가지 버전 ---------------- */
+  const VARIANTS = [
+    {
+      key: 'hook',
+      short: '①',
+      label: '후킹·호기심형',
+      desc: '첫 3초에 궁금증·손해로 붙잡기',
+      brief: '정보 격차로 궁금하게 만든다. 첫 문장은 "이거 모르고 사면~", "아직도 ~하세요?" 같은 손해·의문형. 중간에 반전이나 의외의 사실을 하나 심고, 끝까지 봐야 답이 나오게 구성한다. 말투는 친근한 해요체, 문장은 짧게.'
+    },
+    {
+      key: 'empathy',
+      short: '②',
+      label: '공감·리뷰형',
+      desc: '실사용 후기처럼 담백하게',
+      brief: '실제로 사서 써 본 사람이 옆에서 말해 주는 톤. 구체적인 장면(아이 간식, 아침 식탁, 선물)과 겪었던 불편을 먼저 짚고, 이 상품이 그걸 어떻게 해결했는지 담담하게. 과장·느낌표 최소, "저는 ~했어요" 1인칭 경험담. 숫자는 입력에 있는 것만.'
+    },
+    {
+      key: 'deal',
+      short: '③',
+      label: '특가·긴급구매형',
+      desc: '가격·수량으로 바로 결제하게',
+      brief: '가격 대비 이득을 가장 크게. 정가와 판매가를 대비시키고, 한정 수량·오늘까지·선착순 같은 긴장감을 만든다. 마지막 컷은 강한 주문 유도(CTA). 숫자는 입력값 그대로, 없는 수량·기한은 만들지 않는다.'
     }
+  ];
+  SB.ai.VARIANTS = VARIANTS;
+
+  function toneLine(tone) {
     const toneMap = {
       deal: '후킹 특가 — 손해 보기 싫은 사람의 심리를 건드리는 짧고 강한 세일즈. 단, 과장·허위 금지',
       vlog: '감성 브이로그 — 산지·일상 스토리. 담담하게 말하듯 따뜻한 구어체',
       review: '정보성 리뷰 — 스펙·비교·꿀팁. 믿고 보는 전문가 톤'
     };
-    const dur = Number(input.duration) || 15;
-    const cutCount = dur >= 30 ? 6 : dur >= 20 ? 5 : 4;
+    return toneMap[tone] || toneMap.deal;
+  }
 
-    const prompt = [
+  function shortsPrompt(input, cutCount) {
+    const dur = Number(input.duration) || 15;
+    return [
       '너는 유튜브 쇼츠·릴스로 한국 이커머스 매출을 만드는 숏폼 PD 겸 커머스 카피라이터다.',
-      '아래 상품으로 9:16 세로 영상 대본을 쓴다. 실제로 잘 터진 쇼츠처럼, 광고 티가 아니라 "옆에서 알려주는 말"처럼 쓴다.',
+      '아래 상품으로 9:16 세로 영상 대본을 서로 성격이 다른 3가지 버전으로 쓴다.',
+      '세 버전은 첫 문장부터 구성까지 확실히 달라야 한다. 같은 문장을 돌려쓰지 마라.',
       '',
       '[문장 원칙]',
-      '- 훅은 3초 안에 읽히는 한 문장. 26자 이내. 숫자·손해·궁금증 중 하나로 시작한다. 예: "이거 모르고 사면 한 박스 버립니다"',
-      '- 컷 자막은 정확히 ' + cutCount + '개. 각 20자 이내(공백 포함), 한 줄. 명사형으로 끝내지 말고 말하듯 쓴다.',
+      '- 훅은 3초 안에 읽히는 한 문장. 26자 이내. 숫자·손해·궁금증 중 하나로 시작한다.',
+      '- 컷 자막은 버전마다 정확히 ' + cutCount + '개. 각 20자 이내(공백 포함), 한 줄. 말하듯 쓴다.',
       '- 각 컷의 sub는 20자 이내 보조 문구. 자막과 같은 말을 반복하지 말고 근거·수치·상황을 덧붙인다.',
       '- 마지막 컷은 가격과 주문 유도. 가격은 입력값 그대로 쓴다(없으면 만들지 않는다).',
       '- 금지: 이모지, "최고", "완벽", "100%", 의학적 효능, 확인되지 않은 1위 주장.',
-      '- 해시태그는 정확히 8개. 각 #으로 시작, 띄어쓰기 없이. 앞 3개는 검색 키워드, 뒤 5개는 노출용.',
+      '- 해시태그는 버전마다 정확히 8개. 각 #으로 시작, 띄어쓰기 없이.',
       '- 모든 문장은 한국어. 존댓말과 반말을 섞지 않는다(기본은 해요체).',
       input.prompt ? '- 아래 [프롬프트북 지시]를 반영한다. 상품 정보와 충돌하면 상품 정보를 따른다.' : null,
+      '',
+      '[세 가지 버전]',
+      VARIANTS.map(function (v) {
+        return v.short + ' key="' + v.key + '" (' + v.label + ') — ' + v.brief;
+      }).join('\n'),
       '',
       '[상품 정보]',
       '상품명: ' + (input.name || ''),
       '핵심 소구점/가격: ' + (input.points || ''),
-      '톤앤매너: ' + (toneMap[input.tone] || toneMap.deal),
+      '톤앤매너: ' + toneLine(input.tone),
       '브랜드: ' + (input.brand || ''),
       '마지막 CTA 문구: ' + (input.cta || '지금 주문하기'),
       '영상 길이: ' + dur + '초',
       input.prompt ? '\n[프롬프트북 지시]\n' + input.prompt : null,
       '',
       '아래 JSON 스키마로만 출력하세요. 설명·주석·코드펜스 금지.',
-      '{"title":"영상 제목","hook":"첫 3초 훅","cuts":[{"caption":"컷 자막","sub":"보조 문구"}],',
-      '"priceLine":"가격 한 줄","cta":"마지막 주문 문구","hashtags":["#태그1","#태그2"]}'
+      '{"variants":[{"key":"hook","title":"영상 제목","hook":"첫 3초 훅",',
+      '"cuts":[{"caption":"컷 자막","sub":"보조 문구"}],',
+      '"priceLine":"가격 한 줄","cta":"마지막 주문 문구","hashtags":["#태그1","#태그2"]},',
+      '{"key":"empathy", ... 같은 형식 ...},{"key":"deal", ... 같은 형식 ...}]}'
     ].filter(function (x) { return x !== null; }).join('\n');
+  }
 
-    const r = await call(key, SB.api.getModel(), prompt, { maxTokens: 2048 });
-    let data;
-    try { data = parseJson(r.text); }
-    catch (e) { throw new Error('AI 응답을 해석하지 못했습니다. [✨ AI 대본 생성]을 한 번 더 눌러 주세요.'); }
-
-    const cuts = arr(data.cuts, 6).map(function (c) {
-      return {
-        caption: str(c.caption, '').replace(/\s+/g, ' '),
-        sub: str(c.sub, '').replace(/\s+/g, ' ')
-      };
-    }).filter(function (c) { return c.caption; });
-
-    if (!cuts.length) throw new Error('AI가 컷 자막을 만들지 못했습니다. 다시 시도해 주세요.');
-
-    let tags = arr(data.hashtags, 8).map(function (t) { return String(t).trim(); }).filter(Boolean)
+  function normTags(list) {
+    const tags = arr(list, 8).map(function (t) { return String(t).trim(); }).filter(Boolean)
       .map(function (t) { return t.charAt(0) === '#' ? t.replace(/\s+/g, '') : '#' + t.replace(/\s+/g, ''); });
     while (tags.length < 8) tags.push('#' + ['추천', '쇼핑', '신상', '오늘의상품'][tags.length % 4]);
+    return tags.slice(0, 8);
+  }
 
+  function normCuts(list) {
+    return arr(list, 8).map(function (c) {
+      return {
+        caption: str(c && c.caption, '').replace(/\s+/g, ' '),
+        sub: str(c && c.sub, '').replace(/\s+/g, ' ')
+      };
+    }).filter(function (c) { return c.caption; });
+  }
+
+  function scriptFrom(raw, meta, input) {
+    const cuts = normCuts(raw && raw.cuts);
+    if (!cuts.length) return null;
     return {
-      title: str(data.title, input.name),
-      hook: str(data.hook, '이 상품, 사기 전에 꼭 보세요'),
+      key: meta.key,
+      short: meta.short,
+      label: meta.label,
+      desc: meta.desc,
+      title: str(raw.title, input.name),
+      hook: str(raw.hook, '이 상품, 사기 전에 꼭 보세요'),
       cuts: cuts,
-      priceLine: str(data.priceLine, ''),
-      cta: str(data.cta, input.cta || '지금 주문하기'),
-      hashtags: tags.slice(0, 8),
-      source: 'gemini',
-      model: r.model
+      priceLine: str(raw.priceLine, ''),
+      cta: str(raw.cta, input.cta || '지금 주문하기'),
+      hashtags: normTags(raw.hashtags)
     };
+  }
+
+  function pickRawList(data) {
+    if (Array.isArray(data)) return data;
+    if (data && Array.isArray(data.variants)) return data.variants;
+    if (data && data.hook && Array.isArray(data.cuts)) return [data];   // 예전 형식 응답 호환
+    return [];
+  }
+
+  SB.ai.generateShorts = async function (input) {
+    const key = SB.api.getKey();
+    if (!key) {
+      await SB.util.sleep(700);
+      return { variants: SB.sample.shortsVariants(input), source: 'sample' };
+    }
+    const dur = Number(input.duration) || 15;
+    const cutCount = dur >= 30 ? 6 : dur >= 20 ? 5 : 4;
+    const prompt = shortsPrompt(input, cutCount);
+
+    const attempts = [
+      { maxTokens: 4096, timeout: 90000 },
+      { maxTokens: 8192, timeout: 90000 }
+    ];
+    let list = [];
+    let used = null;
+    let lastParseErr = null;
+    let validCount = 0;
+
+    for (let a = 0; a < attempts.length; a++) {
+      const r = await call(key, SB.api.getModel(), prompt, attempts[a]);
+      used = r;
+      let data;
+      try { data = parseJson(r.text); }
+      catch (e) {
+        lastParseErr = e;
+        if (a === 0) continue;    // 한 번 더 큰 토큰으로 자동 재시도
+        break;
+      }
+      list = pickRawList(data);
+      // 컷 자막이 살아 있는 버전만 인정한다 (잘린 JSON이면 여기서 걸린다)
+      validCount = list.filter(function (v) { return v && Array.isArray(v.cuts) && v.cuts.length; }).length;
+      if (validCount) break;
+      if (a < attempts.length - 1) { list = []; continue; }   // 자동 재시도
+    }
+
+    if (!validCount) {
+      const err = new Error(lastParseErr
+        ? 'AI 응답이 중간에 잘렸거나 형식이 깨졌습니다. 1회 더 큰 토큰으로 자동 재시도했지만 실패했습니다.'
+        : 'AI가 컷 자막이 있는 대본을 만들지 못했습니다. 다시 시도해 주세요.');
+      err.status = 0;
+      err.kind = lastParseErr ? 'parse' : 'empty';
+      err.model = used && used.model;
+      err.googleMessage = (lastParseErr ? 'JSON 파싱 실패 · ' : 'cuts 없음 · ') + '응답 앞부분: ' + String(used && used.text || '').slice(0, 300);
+      err.raw = String(used && used.text || '').slice(0, 4000);
+      SB.ai.lastError = err;
+      throw err;
+    }
+
+    // 키(hook/empathy/deal)를 기준으로 순서를 맞춘다
+    const variants = [];
+    const fb = SB.sample.shortsVariants(input);
+    VARIANTS.forEach(function (meta, i) {
+      let raw = null;
+      for (let j = 0; j < list.length; j++) {
+        if (list[j] && String(list[j].key || '') === meta.key) { raw = list[j]; break; }
+      }
+      if (!raw) raw = list[i];
+      const s = scriptFrom(raw, meta, input);
+      if (s) variants.push(s);
+      else if (fb[i]) variants.push(fb[i]);
+    });
+    if (!variants.length) throw new Error('AI가 대본을 만들지 못했습니다. 다시 시도해 주세요.');
+
+    return { variants: variants, source: 'gemini', model: used && used.model }
   };
 
   /* ---------------- 상세페이지 ---------------- */
@@ -542,7 +676,7 @@
   };
 
   /* ---------------- TTS (성우 나레이션) ---------------- */
-  const TTS_FALLBACK = 'gemini-2.5-flash-preview-tts';
+  const TTS_FALLBACKS = ['gemini-2.5-flash-preview-tts', 'gemini-2.5-pro-preview-tts'];
 
   function b64ToBytes(b64) {
     const bin = atob(b64);
@@ -551,37 +685,46 @@
     return out;
   }
 
+  let ttsModelCache = '';
   SB.ai.findTTSModel = async function () {
     const key = SB.api.getKey();
-    if (!key) return '';
+    if (!key) return TTS_FALLBACKS[0];
+    if (ttsModelCache) return ttsModelCache;
     try {
-      const cached = readCache();
       const res = await fetch(BASE + '/models?pageSize=1000&key=' + encodeURIComponent(key));
-      if (!res.ok) return TTS_FALLBACK;
+      if (!res.ok) return TTS_FALLBACKS[0];
       const body = await res.json();
       const names = ((body && body.models) || []).map(function (m) {
         return { name: String(m.name || '').replace(/^models\//, ''), methods: m.supportedGenerationMethods || [] };
-      }).filter(function (m) { return /tts|speech/i.test(m.name); });
-      if (!names.length) return TTS_FALLBACK;
-      const stable = names.filter(function (m) { return !/exp|experimental/.test(m.name); });
-      return (stable[0] || names[0]).name;
-    } catch (e) { return TTS_FALLBACK; }
+      }).filter(function (m) { return /tts|speech/i.test(m.name) && !/embedding|aqa|imagen|veo/i.test(m.name); });
+      if (!names.length) return TTS_FALLBACKS[0];
+      // flash-preview-tts → pro-preview-tts → 나머지 순으로 선호
+      names.sort(function (a, b) {
+        const score = function (n) { return /flash.*tts/i.test(n.name) ? 3 : /2\.5.*tts/i.test(n.name) ? 2 : 1; };
+        return score(b) - score(a);
+      });
+      ttsModelCache = names[0].name;
+      return ttsModelCache;
+    } catch (e) { return TTS_FALLBACKS[0]; }
   };
 
-  SB.ai.tts = async function (text, voiceName, styleText) {
+  /* text를 voiceName 목소리로 합성해 AudioBuffer로 돌려준다.
+     opts.model을 주면 그 모델만 사용(자동 탐색 생략) */
+  SB.ai.tts = async function (text, voiceName, styleText, opts) {
     const key = SB.api.getKey();
     if (!key) throw new Error('API 키가 없습니다.');
-    const model = await SB.ai.findTTSModel();
+    const o = opts || {};
+    const model = o.model || await SB.ai.findTTSModel();
     const style = styleText || 'Read the following Korean narration naturally, like a professional Korean voice actor in a shopping short-form video.';
     const body = {
-      contents: [{ parts: [{ text: style + '\n\n' + text }] }],
+      contents: [{ parts: [{ text: style + '\n\n' + String(text || '') }] }],
       generationConfig: {
         responseModalities: ['AUDIO'],
         speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voiceName || 'Kore' } } }
       }
     };
     const ctrl = new AbortController();
-    const timer = setTimeout(function () { ctrl.abort(); }, 60000);
+    const timer = setTimeout(function () { ctrl.abort(); }, o.timeout || 60000);
     try {
       const res = await fetch(BASE + '/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(key), {
         method: 'POST',
@@ -589,12 +732,22 @@
         signal: ctrl.signal,
         body: JSON.stringify(body)
       });
-      const data = await res.json().catch(function () { return null; });
-      if (!res.ok) throw new Error(errMsg(res.status, data));
+      const txt = await res.text();
+      let data = null;
+      try { data = JSON.parse(txt); } catch (e) {}
+      if (!res.ok) {
+        const err = new Error(errMsg(res.status, data));
+        err.status = res.status;
+        err.googleMessage = (data && data.error && data.error.message) || '';
+        err.raw = String(txt || '').slice(0, 2000);
+        err.model = model;
+        err.kind = 'tts';
+        throw err;
+      }
       const part = data && data.candidates && data.candidates[0] && data.candidates[0].content &&
         data.candidates[0].content.parts && data.candidates[0].content.parts[0];
       const inline = part && part.inlineData;
-      if (!inline || !inline.data) throw new Error('음성 응답이 비어 있습니다.');
+      if (!inline || !inline.data) throw new Error('음성 응답이 비어 있습니다. (' + model + ')');
       const mime = inline.mimeType || 'audio/L16;rate=24000';
       const rate = parseInt((mime.match(/rate=(\d+)/) || [])[1] || '24000', 10);
       const bytes = b64ToBytes(inline.data);
@@ -605,7 +758,7 @@
       if (!ctx) throw new Error('오디오를 준비하지 못했습니다.');
       const buf = ctx.createBuffer(1, f32.length, rate);
       buf.getChannelData(0).set(f32);
-      return { buffer: buf, duration: buf.duration, model: model };
+      return { buffer: buf, duration: buf.duration, model: model, voice: voiceName || 'Kore' };
     } finally { clearTimeout(timer); }
   };
 })();

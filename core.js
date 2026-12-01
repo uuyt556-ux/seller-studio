@@ -7,7 +7,7 @@
 
   const SB = window.SB = window.SB || {};
   SB.errors = [];
-  SB.version = '1.4.0';
+  SB.version = '1.5.0';
 
   /* ---------- 오류 수집 (콘솔 0건 검증용) ---------- */
   window.addEventListener('error', function (e) {
@@ -324,6 +324,52 @@
     }
   };
   SB.util = util;
+
+  /* ---------- AI 오류 상세 표시 (상태코드 + 구글 원문 + 시도 경로 + 복사) ---------- */
+  function errText(err) {
+    const e = err || {};
+    const lines = [];
+    lines.push('[셀러부스트 AI v' + SB.version + ' 오류 보고]');
+    lines.push('시각: ' + new Date().toLocaleString('ko-KR'));
+    lines.push('HTTP 상태: ' + (e.status === 0 || e.status == null ? '(응답 없음)' : e.status));
+    if (e.kind) lines.push('구분: ' + e.kind);
+    if (e.model) lines.push('모델: ' + e.model);
+    if (e.tried) lines.push('시도 경로: ' + e.tried);
+    lines.push('메시지: ' + (e.message || String(e)));
+    if (e.googleMessage) lines.push('구글 원문: ' + e.googleMessage);
+    if (e.raw) lines.push('응답 본문: ' + e.raw);
+    lines.push('브라우저: ' + (navigator.userAgent || ''));
+    return lines.join('\n');
+  }
+  SB.errText = errText;
+
+  function showAiError(boxId, err, title) {
+    const box = document.getElementById(boxId);
+    if (!box) return;
+    const e = err || {};
+    const statusTxt = (e.status === 0 || e.status == null) ? '응답 없음' : 'HTTP ' + e.status;
+    const raw = e.googleMessage || e.detail || '';
+    const rows = [];
+    if (e.model) rows.push('<span><b>모델</b> ' + util.esc(e.model) + '</span>');
+    if (e.tried) rows.push('<span><b>시도</b> ' + util.esc(e.tried) + '</span>');
+    box.innerHTML =
+      '<div class="err-head">⚠️ ' + util.esc(title || 'AI 오류') + ' · <code>' + util.esc(statusTxt) + '</code></div>' +
+      '<div class="err-msg">' + util.esc(e.message || String(e)) + '</div>' +
+      (rows.length ? '<div class="err-meta">' + rows.join('') + '</div>' : '') +
+      (raw ? '<pre class="err-raw">' + util.esc(String(raw).slice(0, 700)) + '</pre>' : '') +
+      '<div class="err-act"><button class="btn btn-soft btn-sm" type="button" data-copy-err="1">📋 오류 내용 복사</button>' +
+      '<button class="btn btn-ghost btn-sm" type="button" data-close-err="1">닫기</button></div>';
+    box.hidden = false;
+    const copyBtn = box.querySelector('[data-copy-err]');
+    if (copyBtn) copyBtn.addEventListener('click', function () { util.copy(errText(e), '오류 내용을 복사했습니다.'); });
+    const closeBtn = box.querySelector('[data-close-err]');
+    if (closeBtn) closeBtn.addEventListener('click', function () { box.hidden = true; });
+  }
+  SB.showAiError = showAiError;
+  SB.hideAiError = function (boxId) {
+    const box = document.getElementById(boxId);
+    if (box) { box.hidden = true; box.innerHTML = ''; }
+  };
 
   /* ---------- 토스트 ---------- */
   function toast(msg, kind, ms) {

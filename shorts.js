@@ -1,9 +1,11 @@
 /* =========================================================================
-   셀러부스트 AI — shorts.js  v1.3
+   셀러부스트 AI — shorts.js  v1.5
    모듈 A : 9:16 쇼츠 자동 제작기
    - 사진 + 동영상 클립 혼합 · 부드러운 켄번즈 · 크로스페이드 컷 전환
    - 프로 숏폼 자막(다크 박스 + 키워드 강조 + 자동 줄바꿈)
-   - 성우 10종 · BGM 30곡(실제 오디오 녹음) · 폰트 20종
+   - 성우 10종 ·자막 폰트 20종
+   - AI 대본 3안(후킹/공감/특가) 선택 · 오류 상세 표시
+   - 배경음악(BGM)은 v1.5에서 완전히 제거 — 나레이션과 영상에 집중
    ========================================================================= */
 (function () {
   'use strict';
@@ -17,6 +19,8 @@
   const S = {
     media: [],
     script: null,
+    variants: [],
+    varIdx: 0,
     duration: 15,
     blob: null,
     blobUrl: '',
@@ -25,19 +29,21 @@
     recorder: null,
     voice: 'v01',
     voiceRate: 1,
-    bgm: '',
-    bgmVol: 0.5,
-    bgmCat: 'all',
-    font: 'pretendard',
+    font: 'blackhan',
     narrate: false,
     voiceBuf: null,
+    narrBuf: null,
     narrSrc: null,
+    previewSrc: null,
+    ttsCache: null,
+    fontsLoading: false,
     lastIdx: -1,
     snap: null,
     snapCtx: null,
     snapReady: false,
     wakeLock: null
   };
+  S.ttsCache = new Map();
 
   /* ================= 기본 헬퍼 ================= */
   function loadVoiceRate() {
@@ -290,7 +296,8 @@
       maxLine = Math.max(maxLine, ctx.measureText(subLines[0]).width);
     }
     const boxW = Math.min(W - SAFE * 2, maxLine + padX * 2);
-    const boxH = f.lines.length * f.lineHeight + gap + subLines.length * subSize * 1.4 + padY * 2;
+    // 보조 문구가 상자 밖으로 나가 잘리지 않도록 높이 계산을 맞춘다 (v1.5)
+    const boxH = f.lines.length * f.lineHeight + (subLines.length ? gap + subSize * 1.38 : 0) + padY * 2;
     const bx = (W - boxW) / 2;
     // 등장 애니메이션 (살짝 떠오르며 나타남)
     const pop = easeOut(U.clamp(((local == null ? 1 : local) * 4.2) / 0.9, 0, 1));
@@ -315,7 +322,7 @@
       ctx.font = fontOf(subSize, 700);
       ctx.fillStyle = 'rgba(226,232,240,.9)';
       ctx.textAlign = 'center';
-      ctx.fillText(subLines[0], W / 2 + 6, y + gap + subSize * 0.9);
+      ctx.fillText(subLines[0], W / 2 + 6, by + padY + f.lines.length * f.lineHeight + gap + subSize * 0.95);
     }
     ctx.restore();
   }
@@ -559,10 +566,31 @@
     return S.script;
   }
 
+  function renderVariants() {
+    const box = document.getElementById('s-variants');
+    if (!box) return;
+    if (!S.variants.length) { box.hidden = true; box.innerHTML = ''; return; }
+    box.hidden = false;
+    box.innerHTML = S.variants.map(function (v, i) {
+      return '<button class="var-card' + (i === S.varIdx ? ' on' : '') + '" type="button" data-var="' + i + '">' +
+        '<span class="vc-top"><span class="vc-short">' + U.esc(v.short || String(i + 1)) + '</span>' +
+        '<b>' + U.esc(v.label || ('대본 ' + (i + 1))) + '</b>' +
+        '<span class="vc-pick">' + (i === S.varIdx ? '적용 중' : '적용') + '</span></span>' +
+        '<span class="vc-desc">' + U.esc(v.desc || '') + '</span>' +
+        '<span class="vc-hook">“' + U.esc(v.hook || '') + '”</span>' +
+        '<span class="vc-cuts">' + ((v.cuts && v.cuts.length) || 0) + '컷 · 해시태그 ' + ((v.hashtags && v.hashtags.length) || 0) + '개</span>' +
+        '</button>';
+    }).join('');
+    U.$$('#s-variants [data-var]').forEach(function (b) {
+      b.addEventListener('click', function () { applyVariant(b.dataset.var); });
+    });
+  }
+
   function renderScriptUI() {
     const s = S.script;
     if (!s) return;
     document.getElementById('s-script-card').hidden = false;
+    renderVariants();
     document.getElementById('s-hook').textContent = s.hook;
     const cuts = document.getElementById('s-cuts');
     const rows = s.cuts.map(function (c, i) {
@@ -649,7 +677,7 @@
     renderThumbs();
   }
 
-  /* ================= 생성 ================= */
+  /* ================= 생성 (대본 3안) ================= */
   async function generate() {
     const input = readForm();
     if (!input.name || !input.points) {
@@ -663,32 +691,51 @@
     const note = document.getElementById('s-gen-note');
     const old = btn.textContent;
     btn.disabled = true;
-    btn.innerHTML = '<span class="spin"></span> 대본 생성 중';
-    note.textContent = 'AI가 훅·컷 자막·해시태그를 만들고 있습니다…';
+    btn.innerHTML = '<span class="spin"></span> 대본 3안 생성 중';
+    note.textContent = 'AI가 성격이 다른 3가지 대본(후킹·공감·특가)을 만들고 있습니다…';
+    SB.hideAiError('s-gen-err');
 
     try {
       if (!SB.access.consume()) { SB.openLicense(); return; }
-      const script = await SB.ai.generateShorts(input);
-      S.script = script;
+      const res = await SB.ai.generateShorts(input);
+      const list = (res && res.variants) || [];
+      if (!list.length) throw new Error('AI가 대본을 만들지 못했습니다. 다시 시도해 주세요.');
+      S.variants = list;
+      S.varIdx = 0;
+      S.script = list[0];
       state.demo = !SB.api.getKey() || SB.access.isDemo();
       if (SB.access.isDemo() && SB.license.get()) state.demo = false;
       state.name = input.name;
       renderScriptUI();
       await SB.fonts.load(S.font);
       drawPoster();
-      note.textContent = script.source === 'gemini'
-        ? 'Gemini(' + (script.model || 'AI') + ')로 생성했습니다. 문구를 고친 뒤 렌더링하세요.'
-        : 'API 키가 없어 내장 샘플 생성기로 만들었습니다. 키를 등록하면 문장이 더 좋아집니다.';
-      SB.toast('대본이 완성됐습니다. 문구를 확인하고 렌더링하세요.', 'ok');
+      note.textContent = res.source === 'gemini'
+        ? 'Gemini(' + (res.model || 'AI') + ')로 성격이 다른 3가지 대본을 만들었습니다. 하나를 골라 쓰세요.'
+        : 'API 키가 없어 내장 샘플 생성기로 3가지 대본을 만들었습니다. 키를 등록하면 문장이 더 좋아집니다.';
+      SB.toast('대본 3안이 완성됐습니다. 하나를 골라 렌더링하세요.', 'ok');
       const card = document.getElementById('s-script-card');
-      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      card.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (e) {
-      note.textContent = '생성 실패: ' + (e.message || e);
+      note.textContent = '생성 실패 — 원인을 아래에 그대로 표시했습니다(상태코드·구글 메시지·시도 모델).';
+      SB.showAiError('s-gen-err', e, '대본 생성 실패');
       SB.toast('대본 생성 실패: ' + (e.message || e), 'err', 6000);
     } finally {
       btn.disabled = false;
       btn.textContent = old;
     }
+  }
+
+  /* 대본 3안 중 하나를 자막·나레이션에 적용 */
+  function applyVariant(i) {
+    if (!S.variants.length) return;
+    const idx = Math.max(0, Math.min(S.variants.length - 1, Number(i) || 0));
+    if (S.script && S.variants[S.varIdx]) collectScript();
+    S.varIdx = idx;
+    S.script = S.variants[idx];
+    renderScriptUI();
+    drawPoster();
+    const v = S.variants[idx];
+    SB.toast('대본 ' + (v.short || '') + ' ' + (v.label || '') + ' 적용 — 자막·나레이션에 반영됩니다', 'ok', 2200);
   }
 
   function drawPoster() {
@@ -738,9 +785,9 @@
     document.getElementById('s-frame').classList.remove('show-video');
     document.getElementById('s-empty').style.display = 'none';
 
-    // 오디오 준비 (BGM · AI 성우)
+    // 오디오 준비 (AI 성우 나레이션만 · BGM 없음)
     if (SB.audio) SB.audio.ensure();
-    const hasAudio = !!(S.bgm || (S.narrate && S.voiceBuf));
+    const hasAudio = !!(S.narrate && S.voiceBuf);
     let dest = null;
     if (hasAudio && SB.audio) dest = SB.audio.beginRecording();
 
@@ -795,12 +842,8 @@
     await requestWakeLock();
     try { drawAt(ctx, tl, 0); } catch (e) {}
 
-    // 오디오 시작 (나레이션이 있으면 BGM은 자동으로 깔아준다)
+    // 오디오 시작 (AI 성우 나레이션)
     const narrOn = !!(S.narrate && S.voiceBuf && SB.audio);
-    if (S.bgm && SB.audio) {
-      SB.audio.setVolume(narrOn ? S.bgmVol * 0.55 : S.bgmVol);
-      SB.audio.play(S.bgm);
-    }
     if (narrOn) {
       try {
         // 말하기 속도만큼 길이를 늘리거나 줄인 오디오(피치 유지)를 만들어 녹음한다
@@ -873,8 +916,7 @@
     pctEl.textContent = '100%';
     const mb = (blob.size / 1048576).toFixed(1);
     const secs = Math.round(tl.total);
-    metaEl.textContent = '완료 · ' + secs + '초 · ' + mb + 'MB (' + (hasAudio ? (narrOn ? '성우 ' + S.voiceRate.toFixed(2) + 'x + BGM' : 'BGM 포함') : '무음') + ')';
-    if (S.bgm && SB.audio) SB.audio.setVolume(S.bgmVol);
+    metaEl.textContent = '완료 · ' + secs + '초 · ' + mb + 'MB (' + (hasAudio && narrOn ? '성우 나레이션 ' + S.voiceRate.toFixed(2) + 'x' : '무음') + ')';
     dlBtn.disabled = false;
     document.getElementById('s-preview-play').disabled = false;
     SB.toast('영상이 완성됐습니다. 아래에서 재생하거나 저장하세요.', 'ok', 4000);
@@ -897,7 +939,72 @@
     try { if (S.recorder) S.recorder.stop(); } catch (e) {}
   }
 
-  /* ================= UI : 성우 · BGM · 폰트 ================= */
+  /* ================= UI : 성우 · 폰트 ================= */
+  function markVoice(id) {
+    S.voice = id;
+    U.$$('#s-voices .voice-card').forEach(function (c) { c.classList.toggle('on', c.dataset.voice === id); });
+  }
+
+  /* 미리듣기 — ① Gemini TTS(키 있을 때, 성우마다 다른 실제 목소리)
+                  ② 오프라인 샘플 mp3(사전 생성, 10종 서로 다른 목소리)
+                  ③ 기기 음성(최후 수단) */
+  async function previewVoice(id, btn) {
+    const v = SB.voice.find(id);
+    if (!v) return;
+    markVoice(id);
+    stopPreview();
+    btn.classList.add('playing');
+    const done = function () { btn.classList.remove('playing'); };
+    const text = (S.script ? narrateText() : '').slice(0, 120) || v.demo || '';
+    const demoText = v.demo || text;
+    const speed = S.voiceRate || 1;
+
+    if (SB.api.getKey()) {
+      const cacheKey = id + '|' + speed.toFixed(2) + '|' + demoText;
+      btn.classList.add('busy');
+      try {
+        let buf = S.ttsCache.get(cacheKey);
+        const cached = !!buf;
+        if (!buf) {
+          const out = await SB.ai.tts(demoText, v.gemini, v.style, { timeout: 45000 });
+          buf = out.buffer;
+          S.ttsCache.set(cacheKey, buf);
+        }
+        let play = buf;
+        try { play = SB.audio.stretch(buf, speed); } catch (e) { play = buf; }
+        S.previewSrc = SB.audio.playBuffer(play);
+        SB.toast('미리듣기 · ' + v.name + ' · Gemini ' + v.gemini + (cached ? ' (캐시 · 무료)' : ''), 'ok', 2200);
+        const dur = (play.duration || 2) * 1000;
+        setTimeout(done, Math.min(9000, dur));
+        return;
+      } catch (e) {
+        SB.toast('Gemini 미리듣기 실패(' + (e.status || '-') + ') — 오프라인 샘플로 대신 재생합니다', 'err', 4200);
+      } finally {
+        btn.classList.remove('busy');
+      }
+    }
+
+    const ok = await SB.voice.playSample(id, speed, done);
+    if (ok) {
+      if (!SB.api.getKey()) {
+        SB.toast('오프라인 샘플 · ' + v.name + ' — API 키를 연결하면 실제 Gemini 목소리(' + v.gemini + ')로 들립니다', 'ok', 3600);
+      }
+      return;
+    }
+    if (SB.voice.speak(demoText, id, done, speed)) {
+      SB.toast('기기 음성으로 재생 · ' + v.name, 'ok', 2000);
+    } else {
+      btn.classList.remove('playing');
+      SB.toast('이 브라우저는 음성 재생을 지원하지 않습니다.', 'err');
+    }
+  }
+
+  function stopPreview() {
+    try { if (S.previewSrc) S.previewSrc.stop(); } catch (e) {}
+    S.previewSrc = null;
+    if (SB.voice) SB.voice.stop();
+  }
+
   function renderVoiceUI() {
     const box = document.getElementById('s-voices');
     if (!box || !SB.voice) return;
@@ -911,8 +1018,7 @@
     }).join('');
     U.$$('#s-voices .voice-card').forEach(function (card) {
       card.addEventListener('click', function () {
-        S.voice = card.dataset.voice;
-        U.$$('#s-voices .voice-card').forEach(function (c) { c.classList.toggle('on', c === card); });
+        markVoice(card.dataset.voice);
         const v = SB.voice.find(S.voice);
         SB.toast('성우: ' + v.name + ' 선택됨', 'ok', 1800);
       });
@@ -921,14 +1027,7 @@
     U.$$('#s-voices [data-prev]').forEach(function (b) {
       b.addEventListener('click', function (ev) {
         ev.stopPropagation();
-        const id = b.dataset.prev;
-        S.voice = id;
-        U.$$('#s-voices .voice-card').forEach(function (c) { c.classList.toggle('on', c.dataset.voice === id); });
-        const text = S.script ? narrateText().slice(0, 180) : SB.voice.find(id).demo;
-        if (!SB.voice.speak(text, id, null, S.voiceRate)) { SB.toast('이 브라우저는 음성 합성을 지원하지 않습니다.', 'err'); return; }
-        b.classList.add('playing');
-        SB.toast('미리듣기 · ' + SB.voice.find(id).name + ' · ' + S.voiceRate.toFixed(2) + 'x', 'ok', 1600);
-        setTimeout(function () { b.classList.remove('playing'); }, 2200);
+        previewVoice(b.dataset.prev, b);
       });
     });
   }
@@ -965,46 +1064,6 @@
     renderSpeedUI();
   }
 
-  function renderBgmUI() {
-    const cats = document.getElementById('s-bgm-cats');
-    const list = document.getElementById('s-bgm-list');
-    if (!list || !SB.audio) return;
-    if (cats) {
-      cats.innerHTML = SB.audio.cats.map(function (c) {
-        return '<button class="fchip' + (c.id === S.bgmCat ? ' on' : '') + '" type="button" data-bgcat="' + c.id + '">' + c.label + '</button>';
-      }).join('');
-      U.$$('[data-bgcat]').forEach(function (b) {
-        b.addEventListener('click', function () {
-          S.bgmCat = b.dataset.bgcat;
-          renderBgmUI();
-        });
-      });
-    }
-    const items = SB.audio.tracks.filter(function (t) { return S.bgmCat === 'all' || t.cat === S.bgmCat; });
-    list.innerHTML = items.map(function (t) {
-      return '<div class="bgm-item' + (t.id === S.bgm ? ' on' : '') + '" data-bgm="' + t.id + '" role="button" tabindex="0">' +
-        '<span class="bi-play">' + (t.id === S.bgm && SB.audio.current() === t.id ? '❚❚' : '▶') + '</span>' +
-        '<span class="bi-main"><b>' + t.name + '</b><span>' + t.tag + ' · ' + t.bpm + ' BPM</span></span>' +
-        '<span class="bi-eq" aria-hidden="true"><i></i><i></i><i></i></span>' +
-        '</div>';
-    }).join('');
-    U.$$('#s-bgm-list .bgm-item').forEach(function (el) {
-      el.addEventListener('click', function () {
-        const id = el.dataset.bgm;
-        if (S.bgm === id && SB.audio.current() === id) {
-          SB.audio.stop();
-          S.bgm = '';
-          renderBgmUI();
-          return;
-        }
-        S.bgm = id;
-        SB.audio.setVolume(S.bgmVol);
-        SB.audio.play(id);
-        renderBgmUI();
-      });
-    });
-  }
-
   function renderFontUI() {
     const box = document.getElementById('s-fonts');
     const cats = document.getElementById('s-font-cats');
@@ -1023,7 +1082,7 @@
     const cat = S.fontCat || 'all';
     box.innerHTML = SB.fonts.list.filter(function (f) { return cat === 'all' || f.cat === cat; }).map(function (f) {
       return '<div class="font-item' + (f.id === S.font ? ' on' : '') + '" data-font="' + f.id + '" role="button" tabindex="0">' +
-        '<span class="fi-sample" style="font-family:' + f.family + ';font-weight:' + f.w + '">가나다 12,900원</span>' +
+        '<span class="fi-sample" data-fsample="' + f.id + '" style="font-family:' + f.family.replace(/"/g, "'") + ';font-weight:' + f.w + '">가나다 12,900원</span>' +
         '<span class="fi-name">' + f.name + ' · ' + f.sub + '</span>' +
         '</div>';
     }).join('');
@@ -1034,7 +1093,26 @@
         U.$$('#s-fonts .font-item').forEach(function (c) { c.classList.toggle('on', c === el); });
         await SB.fonts.load(S.font);
         if (S.script) drawPoster();
+        SB.toast('자막 폰트: ' + SB.fonts.find(S.font).name, 'ok', 1500);
       });
+    });
+    ensureFontsLoaded();
+  }
+
+  /* 20종을 실제로 내려받아 그리드가 진짜 글꼴로 보이게 한다 */
+  function ensureFontsLoaded() {
+    if (S.fontsLoading) return;
+    S.fontsLoading = true;
+    const lab = document.getElementById('s-font-status');
+    SB.fonts.loadAll(function (f, ok, n, total) {
+      const el = document.querySelector('[data-fsample="' + f.id + '"]');
+      if (el && !ok) el.classList.add('fv-miss');
+      if (lab && n < total) lab.textContent = '글꼴 불러오는 중 ' + n + '/' + total;
+    }).then(function (res) {
+      if (lab) {
+        const okN = res.filter(function (r) { return r.loaded; }).length;
+        lab.textContent = '글꼴 ' + okN + '/' + res.length + ' 로드됨';
+      }
     });
   }
 
@@ -1057,18 +1135,18 @@
     S.voiceBuf = null;
     if (!S.narrate) return true;
     const key = SB.api.getKey();
-    if (!key) { SB.toast('AI 성우 나레이션은 API 키가 필요합니다. 지금은 BGM만 녹음됩니다.', 'err', 4500); S.narrate = false; return false; }
+    if (!key) { SB.toast('AI 성우 나레이션은 API 키가 필요합니다. 미리듣기만 지금도 가능합니다.', 'err', 4500); S.narrate = false; return false; }
     const v = SB.voice.find(S.voice);
     const note = document.getElementById('s-render-note');
     if (note) note.textContent = '성우 목소리를 생성하고 있습니다… (10~20초)';
     try {
-      const out = await SB.ai.tts(narrateText(), v.gemini, 'Read the following Korean shopping short-form narration in a ' + v.tone + ' tone, natural and confident.');
+      const out = await SB.ai.tts(narrateText(), v.gemini, v.style);
       S.voiceBuf = out.buffer;
       const playSec = out.duration / S.voiceRate;
-      if (note) note.textContent = '성우 음성 ' + playSec.toFixed(1) + '초 · ' + S.voiceRate.toFixed(2) + 'x 속도로 영상에 들어갑니다';
+      if (note) note.textContent = '성우 ' + v.name + ' · ' + playSec.toFixed(1) + '초 · ' + S.voiceRate.toFixed(2) + 'x 속도로 영상에 들어갑니다';
       return true;
     } catch (e) {
-      SB.toast('성우 나레이션 생성 실패: ' + (e.message || e) + ' — BGM만 녹음합니다.', 'err', 6000);
+      SB.toast('성우 나레이션 생성 실패(' + (e.status || '-') + '): ' + (e.message || e) + ' — 나레이션 없이 렌더링합니다.', 'err', 6000);
       S.narrate = false;
       return false;
     }
@@ -1117,24 +1195,9 @@
       startRender();
     });
 
-    const vol = document.getElementById('s-bgm-vol');
-    if (vol) vol.addEventListener('input', function () {
-      S.bgmVol = Number(vol.value) / 100;
-      if (SB.audio) SB.audio.setVolume(S.bgmVol);
-      const lab = document.getElementById('s-bgm-vol-label');
-      if (lab) lab.textContent = vol.value + '%';
-    });
-
-    const bgmStop = document.getElementById('s-bgm-stop');
-    if (bgmStop) bgmStop.addEventListener('click', function () {
-      if (SB.audio) SB.audio.stop();
-      S.bgm = '';
-      renderBgmUI();
-    });
-
     const voiceStop = document.getElementById('s-voice-stop');
     if (voiceStop) voiceStop.addEventListener('click', function () {
-      if (SB.voice) SB.voice.stop();
+      stopPreview();
       SB.toast('음성을 멈췄습니다.', 'ok', 1400);
     });
 
@@ -1195,7 +1258,6 @@
 
     renderVoiceUI();
     bindSpeedUI();
-    renderBgmUI();
     renderFontUI();
     narrateEnough();
 
@@ -1211,6 +1273,7 @@
     startRender: startRender,
     drawPoster: drawPoster,
     refreshKeyState: narrateEnough,
+    debug: { drawCaption: drawCaption, drawPhoto: drawPhoto, buildTimeline: buildTimeline, state: S },
     get state() { return S; }
   };
 

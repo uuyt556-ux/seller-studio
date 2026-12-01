@@ -54,99 +54,125 @@
   }
 
   /* ---------------- 쇼츠 대본 ---------------- */
-  sample.shortsScript = function (input) {
+  const VAR_META = [
+    { key: 'hook', short: '①', label: '후킹·호기심형', desc: '첫 3초에 궁금증·손해로 붙잡기' },
+    { key: 'empathy', short: '②', label: '공감·리뷰형', desc: '실사용 후기처럼 담백하게' },
+    { key: 'deal', short: '③', label: '특가·긴급구매형', desc: '가격·수량으로 바로 결제하게' }
+  ];
+
+  function shortsContext(input) {
     const name = (input.name || '').trim() || '제주 노지 햇감귤 10kg';
     const kw = mainKeyword(name);
-    const tone = input.tone || 'deal';
     const points = lines(input.points);
     const p = priceOf(input.points);
     const brand = (input.brand || '솔찬이네농수산').trim();
-    const seed = hash(name + tone);
-
+    const dur = Number(input.duration) || 15;
+    const want = dur >= 30 ? 6 : dur >= 20 ? 5 : 4;
     const priceLine = p.price
       ? (p.origin ? '정가 ' + SB.util.won(p.origin) + '원 → ' : '') + '지금 ' + SB.util.won(p.price) + '원'
       : (points.find(l => /원|가격/.test(l)) || '오늘만 이 가격');
     const feats = points.filter(l => !/\d[\d,]{3,}\s*원/.test(l));
-    const pointA = feats[0] || '산지에서 바로 보내는 신선함';
-    const pointB = feats[1] || '아이 간식으로 딱 좋은 사이즈';
-    const pointC = feats[2] || '새벽 수확 후 당일 발송';
-
-    const hooks = {
-      deal: [
-        '이 ' + kw + ', 이 가격에 사면 진짜 손해예요',
-        '아직도 ' + kw + ' 비싸게 사세요?',
-        '이번 주 ' + kw + ' 최저가, 지금 아니면 없어요'
-      ],
-      vlog: [
-        '새벽 다섯 시, ' + kw + ' 수확 현장에 다녀왔어요',
-        '아이 간식 때문에 ' + kw + '를 직접 골라 봤어요',
-        '이 ' + kw + '를 고른 이유는 딱 하나였어요'
-      ],
-      review: [
-        kw + ', 사기 전에 이 3가지만 보세요',
-        '리뷰 2,000개 읽고 정리한 ' + kw + ' 고르는 법',
-        kw + ' 살 때 다들 여기서 실수해요'
-      ]
+    return {
+      name: name, kw: kw, points: points, price: p, brand: brand,
+      dur: dur, want: want, priceLine: priceLine,
+      pointA: feats[0] || '산지에서 바로 보내는 신선함',
+      pointB: feats[1] || '아이 간식으로 딱 좋은 사이즈',
+      pointC: feats[2] || '새벽 수확 후 당일 발송',
+      cta: input.cta || '지금 주문하기',
+      seed: hash(name + (input.tone || 'deal'))
     };
+  }
 
-    const hook = pick(hooks[tone] || hooks.deal, seed);
-
-    let cutTexts;
-    if (tone === 'deal') {
-      cutTexts = [
-        { caption: '오늘 아침에 딴 것만 보냅니다', sub: pointA },
-        { caption: '한 알만 까도 향이 달라요', sub: pointB },
-        { caption: '이 가격은 오늘까지만', sub: priceLine },
-        { caption: input.cta || '지금 주문하면 내일 도착해요', sub: brand + ' · 산지 직송' }
-      ];
-    } else if (tone === 'vlog') {
-      cutTexts = [
-        { caption: '새벽 다섯 시, 산지에 도착했어요', sub: '이슬이 아직 마르지 않았습니다' },
-        { caption: '하나씩 손으로 골라 담았어요', sub: pointA },
-        { caption: '포장까지 손으로 합니다', sub: pointC },
-        { caption: '가격보다 정성을 봐 주세요', sub: priceLine },
-        { caption: input.cta || '우리 아이 간식으로', sub: brand }
-      ];
-    } else {
-      cutTexts = [
-        { caption: '첫째, 원산지와 수확 시기', sub: pointA },
-        { caption: '둘째, 크기와 당도', sub: pointB },
-        { caption: '셋째, 보관과 배송', sub: pointC },
-        { caption: '같은 스펙이면 가격을 보세요', sub: priceLine },
-        { caption: input.cta || '아래 링크에서 확인하세요', sub: brand }
-      ];
-    }
-    const dur = Number(input.duration) || 15;
-    const want = dur >= 30 ? 6 : dur >= 20 ? 5 : 4;
-    while (cutTexts.length < want) {
-      cutTexts.splice(cutTexts.length - 1, 0, {
-        caption: pick([
-          '사진 그대로 보내드려요',
-          '재구매가 가장 많은 이유',
-          '아이가 먼저 집어 먹어요',
-          '받자마자 향부터 다릅니다'
-        ], seed + cutTexts.length),
-        sub: brand
+  function fitCuts(list, want, ctx) {
+    let out = list.slice();
+    while (out.length < want) {
+      out.splice(out.length - 1, 0, {
+        caption: pick(['사진 그대로 보내드려요', '재구매가 가장 많은 이유', '받자마자 향부터 다릅니다'], ctx.seed + out.length),
+        sub: ctx.brand
       });
     }
-    cutTexts = cutTexts.slice(0, want);
+    return out.slice(0, want);
+  }
 
-    const tagBase = tokens(name).slice(0, 3).map(t => '#' + t.replace(/\s/g, ''));
-    const hashtags = [
-      ...tagBase,
-      '#' + (input.tone === 'vlog' ? '산지직송' : input.tone === 'review' ? '내돈내산' : '특가'),
-      '#쇼핑쇼츠', '#릴스', '#스마트스토어', '#쿠팡', '#오늘의추천'
-    ].slice(0, 8);
+  function tagSet(ctx, extra) {
+    const base = tokens(ctx.name).slice(0, 3).map(t => '#' + t.replace(/\s/g, ''));
+    return [...base, extra, '#쇼핑쇼츠', '#릴스', '#스마트스토어', '#쿠팡', '#오늘의추천'].slice(0, 8);
+  }
 
-    return {
-      title: '[' + (tone === 'deal' ? '특가' : tone === 'vlog' ? '브이로그' : '리뷰') + '] ' + name + ' | ' + brand,
-      hook: hook,
-      cuts: cutTexts,
-      priceLine: priceLine,
-      cta: input.cta || '지금 주문하기',
-      hashtags: hashtags,
-      source: 'sample'
+  sample.shortsVariants = function (input) {
+    const c = shortsContext(input);
+    const kw = c.kw, ctx = c;
+
+    /* ① 후킹·호기심형 */
+    const hookVar = {
+      key: 'hook', short: '①', label: '후킹·호기심형', desc: '첫 3초에 궁금증·손해로 붙잡기',
+      title: '[궁금증] ' + c.name + ' | ' + c.brand,
+      hook: pick([
+        '이 ' + kw + ', 이렇게 고르면 다릅니다',
+        '아직도 ' + kw + ' 이렇게 사세요?',
+        kw + ' 살 때 90%가 놓치는 것'
+      ], c.seed),
+      cuts: fitCuts([
+        { caption: '받자마자 알 수 있어요', sub: c.pointA },
+        { caption: '대부분 여기서 실수합니다', sub: c.pointB },
+        { caption: '기준 하나만 바꿔 보세요', sub: c.pointC },
+        { caption: '정답은 영상 끝에 있어요', sub: c.priceLine }
+      ], c.want, ctx),
+      priceLine: c.priceLine,
+      cta: c.cta,
+      hashtags: tagSet(ctx, '#꿀팁')
     };
+
+    /* ② 공감·리뷰형 */
+    const empVar = {
+      key: 'empathy', short: '②', label: '공감·리뷰형', desc: '실사용 후기처럼 담백하게',
+      title: '[내돈내산] ' + c.name + ' 먹어 본 솔직 후기',
+      hook: pick([
+        '아이 간식 때문에 ' + josa(kw, '을', '를') + ' 직접 골랐어요',
+        '세 번 사고 나서야 ' + josa(kw, '을', '를') + ' 이해했어요',
+        '이 ' + kw + ' 고른 이유는 하나였어요'
+      ], c.seed + 3),
+      cuts: fitCuts([
+        { caption: '처음엔 반신반의했어요', sub: c.pointA },
+        { caption: '한 알 까 먹고 생각이 바뀌었죠', sub: c.pointB },
+        { caption: '포장까지 열어 보니', sub: c.pointC },
+        { caption: '이 가격이면 다시 사요', sub: c.priceLine }
+      ], c.want, ctx),
+      priceLine: c.priceLine,
+      cta: c.cta,
+      hashtags: tagSet(ctx, '#내돈내산')
+    };
+
+    /* ③ 특가·긴급구매형 */
+    const dealVar = {
+      key: 'deal', short: '③', label: '특가·긴급구매형', desc: '가격·수량으로 바로 결제하게',
+      title: '[오늘만] ' + c.name + ' | ' + c.brand,
+      hook: pick([
+        '이 ' + kw + ', 이 가격에 사면 이득입니다',
+        '이번 주 ' + kw + ' 최저가, 오늘까지만',
+        '정가 주고 사면 손해예요'
+      ], c.seed + 7),
+      cuts: fitCuts([
+        { caption: '오늘 아침에 딴 것만 보냅니다', sub: c.pointA },
+        { caption: '한 알만 까도 향이 달라요', sub: c.pointB },
+        { caption: '이 가격은 오늘까지만', sub: c.priceLine },
+        { caption: c.cta, sub: c.brand + ' · 산지 직송' }
+      ], c.want, ctx),
+      priceLine: c.priceLine,
+      cta: c.cta,
+      hashtags: tagSet(ctx, '#특가')
+    };
+
+    return [hookVar, empVar, dealVar];
+  };
+
+  /* 예전 호출부 호환 — 단일 대본이 필요할 때 */
+  sample.shortsScript = function (input) {
+    const list = sample.shortsVariants(input);
+    const want = { deal: 2, vlog: 1, review: 1 }[input.tone] || 2;
+    const s = list[want] || list[2];
+    s.source = 'sample';
+    return s;
   };
 
   /* ---------------- 상세페이지 ---------------- */

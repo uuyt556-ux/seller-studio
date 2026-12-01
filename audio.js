@@ -1038,28 +1038,43 @@
   /* =====================================================================
      6) 성우 목소리 10종 (+ 말하기 속도)
      ===================================================================== */
+  /* v1.5 — Gemini TTS 실제 보이스 10종을 1:1로 중복 없이 배정
+     (Kore·Puck·Charon·Fenrir·Orus·Aoede·Leda·Iapetus·Algenib·Achernar)
+     style  : Gemini TTS에 그대로 전달하는 연기 지시문 (성우마다 완전히 다른 지시)
+     sample : API 키가 없을 때 쓰는 오프라인 미리듣기 (사전 생성 mp3)
+     pitch/rate : 기기 음성(speechSynthesis)밖에 못 쓰는 환경의 최후 수단 */
   const VOICES = [
-    { id: 'v01', name: '활기찬 청년 남성', badge: '남 · 20대', tone: '쇼호스트', desc: '빠르고 힘 있게, 세일즈 톤', pitch: 1.02, rate: 1.14, g: 'male', gemini: 'Puck',
+    { id: 'v01', name: '활기찬 청년 남성', badge: '남 · 20대', tone: '쇼호스트', desc: '빠르고 힘 있게, 세일즈 톤', pitch: 1.14, rate: 1.16, g: 'male', gemini: 'Fenrir',
+      style: 'Speak as a young Korean male home-shopping host in his 20s: very energetic, punchy and excited, fast-paced sales delivery, big emphasis on numbers and prices. Native Korean pronunciation.',
       demo: '이거, 오늘만 이 가격입니다. 지금 안 보면 후회하실 거예요!' },
-    { id: 'v02', name: '차분한 나레이터 남성', badge: '남 · 30대', tone: '나레이션', desc: '정돈된 발음, 신뢰감', pitch: 0.96, rate: 0.95, g: 'male', gemini: 'Charon',
+    { id: 'v02', name: '차분한 나레이터 남성', badge: '남 · 30대', tone: '나레이션', desc: '정돈된 발음, 신뢰감', pitch: 0.94, rate: 0.94, g: 'male', gemini: 'Charon',
+      style: 'Speak as a calm Korean male narrator in his 30s: even pace, clean articulation, warm and trustworthy documentary tone, no exaggeration. Native Korean pronunciation.',
       demo: '제주 노지에서 자란 감귤을, 수확한 날 그대로 보내드립니다.' },
-    { id: 'v03', name: '신뢰감 있는 중년 남성', badge: '남 · 40~50대', tone: '전문가', desc: '낮고 묵직한 설명 톤', pitch: 0.84, rate: 0.9, g: 'male', gemini: 'Fenrir',
+    { id: 'v03', name: '신뢰감 있는 중년 남성', badge: '남 · 40~50대', tone: '전문가', desc: '낮고 묵직한 설명 톤', pitch: 0.80, rate: 0.88, g: 'male', gemini: 'Orus',
+      style: 'Speak as a Korean male expert in his late 40s: low, solid, authoritative voice, slow and deliberate, like explaining a product on a home-shopping channel. Native Korean pronunciation.',
       demo: '좋은 상품은 결국, 고르는 사람의 눈이 만듭니다.' },
-    { id: 'v04', name: '발랄한 20대 여성', badge: '여 · 20대', tone: '숏폼', desc: '밝고 통통 튀는 톤', pitch: 1.2, rate: 1.12, g: 'female', gemini: 'Aoede',
+    { id: 'v04', name: '발랄한 20대 여성', badge: '여 · 20대', tone: '숏폼', desc: '밝고 통통 튀는 톤', pitch: 1.28, rate: 1.14, g: 'female', gemini: 'Aoede',
+      style: 'Speak as a cheerful Korean woman in her 20s: bright, breezy and playful, smiling voice, short-burst energy like a TikTok creator. Native Korean pronunciation.',
       demo: '이거 진짜 대박이에요. 한 번 먹으면 또 사게 되는 맛!' },
-    { id: 'v05', name: '따뜻한 중년 여성', badge: '여 · 40~50대', tone: '살림·요리', desc: '포근하고 정다운 말투', pitch: 1.02, rate: 0.93, g: 'female', gemini: 'Kore',
+    { id: 'v05', name: '따뜻한 중년 여성', badge: '여 · 40~50대', tone: '살림·요리', desc: '포근하고 정다운 말투', pitch: 0.92, rate: 0.90, g: 'female', gemini: 'Achernar',
+      style: 'Speak as a warm Korean mother in her 40s: soft, gentle, caring tone as if talking to a neighbour about cooking for her kids. Slightly slower. Native Korean pronunciation.',
       demo: '우리 아이 간식으로는 이만한 게 없어요. 하나씩 챙겨 드세요.' },
-    { id: 'v06', name: '똑부러진 아나운서 여성', badge: '여 · 30대', tone: '아나운서', desc: '정확한 발음, 깔끔한 전달', pitch: 1.06, rate: 1.0, g: 'female', gemini: 'Leda',
+    { id: 'v06', name: '똑부러진 아나운서 여성', badge: '여 · 30대', tone: '아나운서', desc: '정확한 발음, 깔끔한 전달', pitch: 1.04, rate: 1.00, g: 'female', gemini: 'Kore',
+      style: 'Speak as a Korean female news anchor in her 30s: firm, crisp, professional, precise pronunciation and clear sentence endings. Native Korean pronunciation.',
       demo: '구매 전에 확인해야 할 세 가지를 정리했습니다.' },
-    { id: 'v07', name: '귀여운 어린이 (남)', badge: '아이 · 남', tone: '어린이', desc: '맑고 높은 목소리', pitch: 1.42, rate: 1.06, g: 'child', gemini: 'Puck',
+    { id: 'v07', name: '귀여운 어린이 (남)', badge: '아이 · 남', tone: '어린이', desc: '맑고 높은 목소리', pitch: 1.55, rate: 1.08, g: 'child', gemini: 'Puck',
+      style: 'Speak as a playful Korean boy around 7 years old: high, light, giggly voice, curious and excited, short sentences. Native Korean pronunciation.',
       demo: '와! 이거 진짜 맛있어요. 하나만 먹어볼래요?' },
-    { id: 'v08', name: '명랑한 어린이 (여)', badge: '아이 · 여', tone: '어린이', desc: '밝고 귀여운 톤', pitch: 1.62, rate: 1.08, g: 'child', gemini: 'Aoede',
+    { id: 'v08', name: '명랑한 어린이 (여)', badge: '아이 · 여', tone: '어린이', desc: '밝고 귀여운 톤', pitch: 1.70, rate: 1.10, g: 'child', gemini: 'Leda',
+      style: 'Speak as a cheerful Korean girl around 7 years old: very high, bright, sing-song voice, laughing and adorable. Native Korean pronunciation.',
       demo: '엄마, 이거 또 사줘! 정말 달콤해요.' },
-    { id: 'v09', name: '텐션 높은 유튜버', badge: '남 · 20대', tone: '유튜버', desc: '빠른 템포, 강한 강조', pitch: 1.16, rate: 1.26, g: 'male', gemini: 'Puck',
-      demo: '자, 지금부터 이 상품의 진짜 가치를 보여드릴 게요!' },
-    { id: 'v10', name: '진중한 다큐 성우', badge: '남 · 40대', tone: '다큐', desc: '느리고 깊은 저음', pitch: 0.8, rate: 0.85, g: 'male', gemini: 'Orus',
+    { id: 'v09', name: '텐션 높은 유튜버', badge: '남 · 20대', tone: '유튜버', desc: '빠른 템포, 강한 강조', pitch: 1.20, rate: 1.28, g: 'male', gemini: 'Iapetus',
+      style: 'Speak as a high-energy Korean YouTube creator in his 20s: fast tempo, strong stress on key words, hook-style delivery that keeps viewers watching. Native Korean pronunciation.',
+      demo: '자, 지금부터 이 상품의 진짜 가치를 보여드릴게요!' },
+    { id: 'v10', name: '진중한 다큐 성우', badge: '남 · 40대', tone: '다큐', desc: '느리고 깊은 저음', pitch: 0.72, rate: 0.82, g: 'male', gemini: 'Algenib',
+      style: 'Speak as a Korean documentary voice actor in his 40s: deep gravelly low voice, very slow and weighty, each sentence landing with gravity. Native Korean pronunciation.',
       demo: '수확에서 식탁까지, 사흘이면 충분합니다.' }
-  ];
+  ].map(function (v) { v.sample = 'v' + v.id.slice(1) + '.mp3'; return v; });
 
   const FEMALE_HINT = ['female', '여성', 'yuna', 'heami', 'seoyeon', 'sunhi', 'jiyun', 'nari', 'sora', 'eunji', 'kyuri', '하나', '유나', '서연'];
   const MALE_HINT = ['male', '남성', 'minsu', 'jinho', 'hyun', '준', '민수'];
@@ -1091,6 +1106,52 @@
   }
 
   let speaking = false;
+
+  /* ---------- 오프라인 미리듣기 샘플 재생 (API 키 없이도 10종이 서로 다르게) ---------- */
+  let sampleEl = null;
+  let sampleId = '';
+
+  function sampleUrl(id) {
+    const v = findVoice(id);
+    if (!v.sample) return '';
+    const base = (SB.assetBase || '');
+    return base + v.sample;
+  }
+
+  function stopSample() {
+    if (!sampleEl) return;
+    try { sampleEl.pause(); sampleEl.currentTime = 0; } catch (e) {}
+    sampleEl.onended = null;
+    sampleEl.onerror = null;
+    sampleEl = null;
+    sampleId = '';
+  }
+
+  function playSample(id, speed, onEnd) {
+    return new Promise(function (resolve) {
+      const url = sampleUrl(id);
+      if (!url) return resolve(false);
+      stopSample();
+      try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) {}
+      const a = new Audio(url);
+      a.preload = 'auto';
+      // playbackRate는 피치를 유지한 채 속도만 바꾼다(영상 나레이션과 같은 방식)
+      a.playbackRate = clamp(Number(speed) || 1, 0.5, 2);
+      a.preservesPitch = true;
+      a.onended = function () { sampleEl = null; sampleId = ''; if (onEnd) onEnd(); };
+      a.onerror = function () { sampleEl = null; sampleId = ''; resolve(false); };
+      sampleEl = a;
+      sampleId = findVoice(id).id;
+      a.play().then(function () { resolve(true); }).catch(function () {
+        sampleEl = null; sampleId = ''; resolve(false);
+      });
+    });
+  }
+
+  function stopAll() {
+    stopSample();
+    stopSpeak();
+  }
 
   /* speed: 0.75 ~ 1.5 (성우 고유 톤에 곱해진다) */
   function speak(text, id, onEnd, speed) {
@@ -1145,7 +1206,12 @@
     list: VOICES,
     find: findVoice,
     speak: speak,
-    stop: stopSpeak,
-    isSpeaking: function () { return speaking; }
+    stop: stopAll,
+    playSample: playSample,
+    stopSample: stopSample,
+    sampleUrl: sampleUrl,
+    playingSample: function () { return sampleId; },
+    isSpeaking: function () { return speaking || !!sampleEl; },
+    systemVoices: function () { return sysVoices.slice(); }
   };
 })();
