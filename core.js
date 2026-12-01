@@ -7,7 +7,7 @@
 
   const SB = window.SB = window.SB || {};
   SB.errors = [];
-  SB.version = '1.3.0';
+  SB.version = '1.4.0';
 
   /* ---------- 오류 수집 (콘솔 0건 검증용) ---------- */
   window.addEventListener('error', function (e) {
@@ -460,7 +460,20 @@
     const input = document.getElementById('key-input');
     const modelSel = document.getElementById('key-model');
     if (input) input.value = api.getKey();
-    if (modelSel) modelSel.value = api.getModel();
+    if (modelSel) {
+      // 이전 버전에서 저장한 모델명(예: gemini-3.8-flash)이 남아 있으면 목록에 없어 ''가 된다 → 자동 선택으로 정리
+      const cur = api.getModel() || 'auto';
+      if (cur !== 'auto') {
+        const has = Array.prototype.some.call(modelSel.options, function (o) { return o.value === cur; });
+        if (!has) {
+          const opt = document.createElement('option');
+          opt.value = cur;
+          opt.textContent = cur + ' (저장됨)';
+          modelSel.appendChild(opt);
+        }
+      }
+      modelSel.value = cur;
+    }
     const msg = document.getElementById('key-msg');
     if (msg) { msg.className = 'msg'; msg.textContent = ''; }
     modal.open('m-key');
@@ -537,9 +550,10 @@
         return;
       }
       api.setKey(v);
-      api.setModel(modelSel.value);
+      api.setModel(modelSel.value || 'auto');
       msg.className = 'msg ok'; msg.textContent = '저장했습니다. 이제 AI 생성이 내 키로 동작합니다.';
       access.renderChips();
+      if (SB.shorts && SB.shorts.refreshKeyState) SB.shorts.refreshKeyState();
       toast('API 키를 저장했습니다.', 'ok');
       setTimeout(() => modal.closeAll(), 700);
     });
@@ -557,6 +571,7 @@
         msg.textContent = '연결 성공 · ' + r.model + ' 사용 가능';
         api.setKey(v); api.setModel(r.model);
         access.renderChips();
+        if (SB.shorts && SB.shorts.refreshKeyState) SB.shorts.refreshKeyState();
       } catch (err) {
         msg.className = 'msg err';
         msg.textContent = '연결 실패: ' + (err.message || err);
@@ -571,6 +586,7 @@
       if (input) input.value = '';
       msg.className = 'msg ok'; msg.textContent = '키를 삭제했습니다. 이제 샘플 모드로 동작합니다.';
       access.renderChips();
+      if (SB.shorts && SB.shorts.refreshKeyState) SB.shorts.refreshKeyState();
     });
   }
 

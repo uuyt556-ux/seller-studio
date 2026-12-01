@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Black+Han+Sans&family=Do+Hyeon&family=Dongle:wght@400&family=Gamja+Flower&family=Gasoek+One&family=Gothic+A1:wght@400;500;700;800&family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Hi+Melody&family=IBM+Plex+Sans+KR:wght@400;500;700&family=Jua&family=Nanum+Brush+Script&family=Nanum+Gothic:wght@400;700;800&family=Nanum+Myeongjo:wght@400;700;800&family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+KR:wght@400;700;900&family=Song+Myung&display=swap">
-<link rel="stylesheet" href="style.css?v=1.3.0">
+<link rel="stylesheet" href="style.css?v=1.4.0">
 <noscript><style>.intro{display:none!important}</style></noscript>
 </head>
 <body>
@@ -279,6 +279,21 @@
             </div>
             <p class="card-desc">대본을 읽을 목소리를 고르세요. <b>▶</b>를 누르면 그 자리에서 미리 들려드립니다.</p>
             <div class="voice-grid" id="s-voices"></div>
+            <div class="voice-speed" id="s-speed">
+              <div class="vs-head">
+                <b>말하기 속도</b>
+                <span class="vs-val" id="s-speed-val">1.00x</span>
+                <span class="vs-hint">미리듣기와 영상에 들어가는 나레이션에 똑같이 적용됩니다</span>
+              </div>
+              <input type="range" id="s-speed-range" min="0.75" max="1.5" step="0.05" value="1" aria-label="성우 말하기 속도">
+              <div class="vs-scale"><span>0.75x 느리게</span><span>1.0x</span><span>1.5x 빠르게</span></div>
+              <div class="vs-presets" id="s-speed-presets">
+                <button class="fchip" type="button" data-rate="0.85">느리게</button>
+                <button class="fchip on" type="button" data-rate="1">보통</button>
+                <button class="fchip" type="button" data-rate="1.15">빠르게</button>
+                <button class="fchip" type="button" data-rate="1.3">쇼츠 텐션</button>
+              </div>
+            </div>
             <div class="voice-foot">
               <button class="btn btn-ghost btn-sm" id="s-voice-stop" type="button">■ 미리듣기 정지</button>
               <label class="switch" id="s-narrate-wrap" for="s-narrate">
@@ -752,14 +767,13 @@
       <div class="field">
         <label for="key-model">AI 모델</label>
         <select class="select" id="key-model">
-          <option value="auto" selected>자동 선택 (권장 · 지금 쓸 수 있는 최신 모델)</option>
-          <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (빠름·저렴)</option>
-          <option value="gemini-3.8-flash">Gemini 3.8 Flash (가장 똑똑)</option>
-          <option value="gemini-3.6-flash">Gemini 3.6 Flash</option>
-          <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash-Lite</option>
-          <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite (구버전)</option>
+          <option value="auto" selected>자동 선택 (권장 · 지금 쓸 수 있는 모델을 찾아 씁니다)</option>
+          <option value="gemini-2.5-flash">Gemini 2.5 Flash (품질·속도 균형)</option>
+          <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite (가장 빠름·한도 넉넉)</option>
+          <option value="gemini-2.0-flash">Gemini 2.0 Flash (안정적)</option>
+          <option value="gemini-2.5-pro">Gemini 2.5 Pro (가장 똑똑·느림)</option>
         </select>
-        <div class="help">자동 선택은 내 키로 호출 가능한 모델을 찾아 가장 적합한 것을 씁니다. 막힌 모델은 자동으로 건너뜁니다.</div>
+        <div class="help">자동 선택은 내 키로 호출 가능한 모델을 찾아 가장 적합한 것을 씁니다. 한도가 막힌 모델은 자동으로 건너뜁니다.</div>
       </div>
       <div class="msg" id="key-msg"></div>
       <div class="action-bar">
@@ -817,14 +831,14 @@
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
-<script src="core.js?v=1.3.0" defer></script>
-<script src="fonts.js?v=1.3.0" defer></script>
-<script src="audio.js?v=1.3.0" defer></script>
-<script src="media.js?v=1.3.0" defer></script>
-<script src="sample.js?v=1.3.0" defer></script>
-<script src="gemini.js?v=1.3.0" defer></script>
-<script src="shorts.js?v=1.3.0" defer></script>
-<script src="detail.js?v=1.3.0" defer></script>
-<script src="promptbook.js?v=1.3.0" defer></script>
+<script src="core.js?v=1.4.0" defer></script>
+<script src="fonts.js?v=1.4.0" defer></script>
+<script src="audio.js?v=1.4.0" defer></script>
+<script src="media.js?v=1.4.0" defer></script>
+<script src="sample.js?v=1.4.0" defer></script>
+<script src="gemini.js?v=1.4.0" defer></script>
+<script src="shorts.js?v=1.4.0" defer></script>
+<script src="detail.js?v=1.4.0" defer></script>
+<script src="promptbook.js?v=1.4.0" defer></script>
 </body>
 </html>

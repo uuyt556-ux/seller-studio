@@ -1,27 +1,39 @@
 /* =========================================================================
-   셀러부스트 AI — gemini.js
-   Gemini API 연동 (BYO API 키) · 실제 사용 가능한 모델 자동 탐색
+   셀러부스트 AI — gemini.js  v1.4
+   Gemini API 연동 (BYO API 키) · 실제 존재하는 모델만 사용
+   · 2.5 계열 '생각(thinking)' 토큰이 출력을 잡아먹는 문제 차단 (thinkingBudget:0)
+   · 모델 자동 탐색 → 검증된 후보 목록 → 한도(429)·혼잡(503) 시 다음 모델로 자동 전환
    · 견고한 JSON 파서(코드펜스·잘린 응답·따옴표 오류 복구) · 명확한 오류 메시지
-   · TTS(성우 나레이션) 선택 지원
+   · TTS(성우 나레이션) 지원
    ========================================================================= */
 (function () {
   'use strict';
   const SB = window.SB = window.SB || {};
 
   const BASE = 'https://generativelanguage.googleapis.com/v1beta';
-  const CACHE_KEY = 'sb.models.v2';
+  const CACHE_KEY = 'sb.models.v3';
   const CACHE_MS = 6 * 60 * 60 * 1000;
 
-  /* 안정적으로 오래 살아있는 모델 후보 (탐색 실패 시 폴백)
-     2026-12 현재 최신 안정: 3.8 Flash / 3.5 Flash-Lite (2.5 계열은 12-01부터 자동 라우팅) */
+  /* 2026-12 기준 실제로 공개된 모델만 (앞쪽일수록 우선)
+     - 3.x / 3.8 / 3.6 같은 이름은 존재하지 않는다. 여기에 넣으면 404만 돌아온다. */
   const KNOWN = [
-    'gemini-3.8-flash',
-    'gemini-3.5-flash-lite',
-    'gemini-3.6-flash',
-    'gemini-3.1-flash-lite',
+    'gemini-2.5-flash',
     'gemini-2.5-flash-lite',
-    'gemini-2.5-flash'
+    'gemini-2.0-flash',
+    'gemini-2.0-flash-lite',
+    'gemini-2.5-pro',
+    'gemini-1.5-flash',
+    'gemini-1.5-flash-8b'
   ];
+
+  /* '생각' 기능이 있어 출력 토큰을 나눠 쓰는 모델 (2.5 계열) */
+  function hasThinking(model) {
+    return /gemini-2\.5/.test(model) && !/pro/.test(model);
+  }
+  /* thinking을 꺼도 되는 모델 (pro 계열은 끌 수 없음) */
+  function canDisableThinking(model) {
+    return /gemini-2\.5/.test(model) && !/-pro/.test(model);
+  }
 
   /* ---------------- 오류 메시지 ---------------- */
   function errMsg(status, body, raw) {
@@ -33,7 +45,7 @@
       if (/permission|denied|not enabled|SERVICE_DISABLED/i.test(detail)) return '이 키로는 호출 권한이 없습니다(403). AI Studio에서 Generative Language API 사용 설정을 확인해 주세요.';
       return '이 키로는 호출 권한이 없습니다(403). 다른 키로 시도하거나 AI Studio에서 확인해 주세요.';
     }
-    if (status === 429) return '요청 한도를 넘었습니다(429). 무료 등급은 분당 제한이 있습니다. 1~2분 뒤 다시 시도해 주세요.';
+    if (status === 429) return '요청 한도를 넘었습니다(429). 무료 등급은 분당·일일 요청 제한이 있습니다. 다른 모델로 자동 전환했거나, 1~2분 뒤 다시 시도해 주세요.';
     if (status === 404) return '모델을 찾을 수 없습니다(404). [🔑 내 API 키]에서 모델을 "자동 선택"으로 바꿔 보세요.';
     if (status === 503 || status === 500 || status === 502 || status === 504) return '구글 서버가 잠시 혼잡합니다(' + status + '). 잠시 후 다시 시도해 주세요.';
     if (status === 413) return '요청이 너무 큽니다. 소구점·특징을 조금 줄여 주세요.';
@@ -47,16 +59,20 @@
         ? '네트워크에 연결하지 못했습니다. 인터넷 연결을 확인하거나 잠시 후 다시 시도해 주세요.'
         : (e && e.message) || '알 수 없는 오류'
     );
+    if (e && e.status !== undefined) err.status = e.status;
     return err;
   }
 
   /* ---------------- 모델 탐색 ---------------- */
-  function parseModels(json) {
+  function parseModels(json, includeAdvanced) {
     const list = (json && json.models) || [];
     return list
       .filter(function (m) {
         const methods = m.supportedGenerationMethods || [];
-        return methods.indexOf('generateContent') >= 0 && !/embedding|aqa|image|tts/i.test(m.name || '');
+        if (methods.indexOf('generateContent') < 0) return false;
+        const name = String(m.name || '');
+        if (!includeAdvanced) return !/embedding|aqa|imagen|image|veo|tts|speech|audio|live|learnlm/i.test(name);
+        return true;
       })
       .map(function (m) { return String(m.name || '').replace(/^models\//, ''); })
       .filter(Boolean);
@@ -66,58 +82,92 @@
     let score = 0;
     const v = parseFloat((name.match(/gemini-(\d+(?:\.\d+)?)/) || [])[1] || '0');
     score += Math.min(v, 9) * 14;
-    if (/flash-lite/.test(name)) score += 12;
+    if (/flash-lite/.test(name)) score += 20;      // 무료 등급 한도가 넉넉해 먼저 시도
     else if (/flash/.test(name)) score += 22;
-    else if (/pro/.test(name)) score += 16;
+    else if (/pro/.test(name)) score += 14;        // 느리고 무료 한도가 빡빡
     if (/-latest$/.test(name)) score += 8;
     if (/preview|experimental|-exp\b/.test(name)) score -= 30;
     if (/-\d{3,4}$|-\d{2}-\d{4}$/.test(name)) score -= 26;   // 날짜가 붙은 실험 버전
     if (/thinking|exp-/.test(name)) score -= 8;
-    if (/-8b$/.test(name)) score -= 4;
+    if (/-8b$/.test(name)) score -= 6;
+    if (/gemma/.test(name)) score -= 40;
     return score;
   }
 
-  async function fetchModels(key, force) {
-    let cache = null;
-    try { cache = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); } catch (e) { cache = null; }
-    if (!force && cache && cache.list && cache.list.length && Date.now() - cache.at < CACHE_MS) return cache.list;
+  function readCache() {
+    try { return JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); } catch (e) { return null; }
+  }
 
+  async function listRequest(key, query) {
     const ctrl = new AbortController();
     const timer = setTimeout(function () { ctrl.abort(); }, 15000);
     try {
-      const res = await fetch(BASE + '/models?pageSize=1000&key=' + encodeURIComponent(key), { signal: ctrl.signal });
+      const res = await fetch(BASE + '/models' + query + '&key=' + encodeURIComponent(key), { signal: ctrl.signal });
       const text = await res.text();
       let body = null;
       try { body = JSON.parse(text); } catch (e) {}
-      if (!res.ok) throw Object.assign(new Error(errMsg(res.status, body)), { status: res.status });
-      const names = parseModels(body).sort(function (a, b) { return rankModel(b) - rankModel(a); });
-      if (names.length) {
-        try { localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), list: names })); } catch (e) {}
-      }
-      return names;
-    } catch (e) {
-      if (cache && cache.list && cache.list.length) return cache.list;
-      throw classify(e);
+      return { ok: res.ok, status: res.status, body: body };
     } finally { clearTimeout(timer); }
+  }
+
+  async function fetchModels(key, force) {
+    const cache = readCache();
+    if (!force && cache && cache.list && cache.list.length && Date.now() - cache.at < CACHE_MS) return cache.list;
+
+    // pageSize는 API 버전에 따라 거절될 수 있어 3단계로 시도한다
+    const queries = ['?pageSize=1000', '?pageSize=200', ''];
+    let lastStatus = 0, lastBody = null;
+    for (let i = 0; i < queries.length; i++) {
+      try {
+        const r = await listRequest(key, queries[i]);
+        if (!r.ok) {
+          lastStatus = r.status; lastBody = r.body;
+          const msg = (r.body && r.body.error && r.body.error.message) || '';
+          if (/API key not valid|API_KEY_INVALID/i.test(msg)) break;      // 키 문제면 더 시도하지 않는다
+          if (/pageSize/i.test(msg) && i < queries.length - 1) { i = queries.length - 2; continue; }
+          continue;
+        }
+        const names = parseModels(r.body).sort(function (a, b) { return rankModel(b) - rankModel(a); });
+        if (names.length) {
+          try { localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), list: names })); } catch (e) {}
+        }
+        return names;
+      } catch (e) {
+        lastStatus = 0; lastBody = null;
+      }
+    }
+    if (cache && cache.list && cache.list.length) return cache.list;
+    if (lastStatus === 400 && /API key not valid|API_KEY_INVALID/i.test(((lastBody && lastBody.error && lastBody.error.message) || ''))) {
+      throw Object.assign(new Error(errMsg(lastStatus, lastBody)), { status: lastStatus });
+    }
+    return [];   // 목록을 못 받아도 KNOWN 목록으로 계속 진행한다 (여기서 멈추면 생성이 통째로 막힌다)
   }
 
   SB.ai = SB.ai || {};
   SB.ai.listModels = fetchModels;
+  SB.ai.knownModels = KNOWN.slice();
+
+  /* 실제로 존재하는 계열(1.5 / 2.x)만 인정한다. 'gemini-3.8-flash' 같은 옛 저장값은 버린다. */
+  function isKnownModel(name) {
+    if (KNOWN.indexOf(name) >= 0) return true;
+    return /^gemini-(1\.5|2\.\d)(-[a-z0-9.\-]+)?$/.test(String(name || ''));
+  }
 
   async function resolveChain(key, preferred) {
     let discovered = [];
     try { discovered = await fetchModels(key, false); } catch (e) { discovered = []; }
     const chain = [];
-    if (preferred && preferred !== 'auto') chain.push(preferred);
+    // 이전 버전에서 저장된 '존재하지 않는 모델명'은 무시한다
+    if (preferred && preferred !== 'auto' && isKnownModel(preferred)) chain.push(preferred);
     chain.push.apply(chain, discovered);
     chain.push.apply(chain, KNOWN);
-    return chain.filter(function (m, i, a) { return m && a.indexOf(m) === i; });
+    return chain.filter(function (m, i, a) { return m && a.indexOf(m) === i; }).slice(0, 8);
   }
 
   /* ---------------- 호출 ---------------- */
   async function postOnce(model, key, payload, timeoutMs) {
     const ctrl = new AbortController();
-    const timer = setTimeout(function () { ctrl.abort(); }, timeoutMs || 90000);
+    const timer = setTimeout(function () { ctrl.abort(); }, timeoutMs || 75000);
     try {
       const res = await fetch(BASE + '/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(key), {
         method: 'POST',
@@ -149,6 +199,7 @@
           ? 'AI 응답이 길이 제한에 걸려 잘렸습니다. 다시 생성해 주세요.'
           : 'AI가 빈 응답을 보냈습니다' + (reason ? '(' + reason + ')' : '') + '. 다시 시도해 주세요.');
         e.status = 0;
+        e.emptyResult = true;
         throw e;
       }
       return out;
@@ -164,37 +215,67 @@
     }
   }
 
+  function buildConfig(o, model, withThinkingOff) {
+    const cfg = { maxOutputTokens: o.maxTokens || 4096 };
+    if (o.json !== false) cfg.responseMimeType = 'application/json';
+    if (withThinkingOff && canDisableThinking(model)) {
+      // 2.5 flash 계열은 '생각'이 출력 토큰을 먼저 먹어 빈 응답(MAX_TOKENS)이 되는 경우가 있다.
+      cfg.thinkingConfig = { thinkingBudget: 0 };
+    }
+    return cfg;
+  }
+
   async function callOnce(model, key, prompt, opts) {
     const o = opts || {};
     const contents = [{ role: 'user', parts: [{ text: prompt }] }];
-    // 1차: JSON 모드 + 길이 한도 (temp/topP 같은 샘플링 값은 최신 모델에서 거절될 수 있어 보내지 않는다)
-    const full = { contents: contents, generationConfig: { maxOutputTokens: o.maxTokens || 8192 } };
-    if (o.json !== false) full.generationConfig.responseMimeType = 'application/json';
-    try {
-      return await postOnce(model, key, full, o.timeout);
-    } catch (e) {
-      // 400 INVALID_ARGUMENT: 새 API에서 빠진 설정일 수 있으니 최소 payload로 한 번 더
-      const argProblem = e.status === 400 && /invalid|unsupported|unknown|not supported|cannot|temperature|top_?p|responseMimeType/i.test((e.detail || '') + ' ' + (e.message || ''));
-      if (!argProblem) throw e;
-      const minimal = { contents: contents };
-      return await postOnce(model, key, minimal, o.timeout);
+    const variants = [
+      { config: buildConfig(o, model, true) },                    // 1차: JSON 모드 + thinking 끄기
+      { config: buildConfig(o, model, false) },                   // 2차: thinking 설정 없이
+      { config: { maxOutputTokens: o.maxTokens || 4096 } }        // 3차: 최소 payload
+    ];
+    let lastErr = null;
+    for (let i = 0; i < variants.length; i++) {
+      try {
+        return await postOnce(model, key, { contents: contents, generationConfig: variants[i].config }, o.timeout);
+      } catch (e) {
+        lastErr = e;
+        // 설정 때문에 거절된 400만 다음 변형으로 넘어간다. (한도·404 등은 즉시 반환)
+        const retryable = e.status === 400 &&
+          /invalid|unsupported|unknown|not supported|cannot|temperature|top_?p|responseMimeType|thinking|thinkingConfig|thinkingBudget/i.test((e.detail || '') + ' ' + (e.message || ''));
+        if (!retryable) throw e;
+      }
     }
+    throw lastErr;
   }
 
+  /* 모델 사슬을 돌며 호출. 한도(429)·혼잡(5xx)·404·설정오류는 다음 모델로 넘어간다. */
   async function call(key, preferred, prompt, opts) {
     const chain = await resolveChain(key, preferred);
     let lastErr = null;
-    for (let i = 0; i < chain.length; i++) {
+    const tried = [];
+    let attempts = 0;
+    const maxAttempts = 4;
+    for (let i = 0; i < chain.length && attempts < maxAttempts; i++) {
+      attempts++;
       try {
         const text = await callOnce(chain[i], key, prompt, opts);
-        return { text: text, model: chain[i] };
+        tried.push(chain[i] + ':성공');
+        return { text: text, model: chain[i], tried: tried };
       } catch (e) {
         lastErr = e;
-        const modelProblem = e.status === 404 ||
-          (e.status === 400 && /model|not found|unsupported|invalid argument/i.test(e.detail || e.message || ''));
-        if (modelProblem) { continue; }
-        throw e;
+        tried.push(chain[i] + ':' + (e.status || 'err'));
+        const nextModel = e.status === 429 || e.status === 503 || e.status === 500 || e.status === 502 || e.status === 504 || e.status === 404 ||
+          (e.status === 400 && /model|not found|unsupported|invalid argument/i.test(e.detail || e.message || '')) ||
+          (e.status === 0 && !e.emptyResult);
+        if (!nextModel) break;
+        if (e.status === 503 || e.status === 500) await new Promise(function (r) { setTimeout(r, 700); });
       }
+    }
+    if (lastErr && lastErr.status === 429) {
+      lastErr = new Error('무료 등급 요청 한도를 넘었습니다(429). 1~2분 뒤 다시 시도해 주세요. (시도: ' + tried.join(' → ') + ')');
+      lastErr.status = 429;
+    } else if (lastErr && tried.length) {
+      try { lastErr.message += ' (시도: ' + tried.join(' → ') + ')'; } catch (e) {}
     }
     throw lastErr || new Error('사용할 수 있는 Gemini 모델을 찾지 못했습니다. [🔑 내 API 키]에서 모델을 바꿔 보세요.');
   }
@@ -283,7 +364,7 @@
   SB.ai.testKey = async function (key, model) {
     const models = await fetchModels(key, true).catch(function () { return []; });
     const prompt = '정확히 다음 JSON만 출력하세요: {"ok":true,"msg":"연결 성공"}';
-    const r = await call(key, model, prompt, { temperature: 0.1, maxTokens: 128 });
+    const r = await call(key, model, prompt, { json: true, maxTokens: 256, timeout: 45000 });
     let ok = false;
     try { ok = !!parseJson(r.text).ok; } catch (e) { ok = /true/.test(r.text); }
     if (!ok) throw new Error('응답 형식이 예상과 다릅니다. 다시 시도해 주세요.');
@@ -333,7 +414,7 @@
       '"priceLine":"가격 한 줄","cta":"마지막 주문 문구","hashtags":["#태그1","#태그2"]}'
     ].filter(function (x) { return x !== null; }).join('\n');
 
-    const r = await call(key, SB.api.getModel(), prompt);
+    const r = await call(key, SB.api.getModel(), prompt, { maxTokens: 2048 });
     let data;
     try { data = parseJson(r.text); }
     catch (e) { throw new Error('AI 응답을 해석하지 못했습니다. [✨ AI 대본 생성]을 한 번 더 눌러 주세요.'); }
@@ -413,7 +494,7 @@
       '"care":{"title":"","body":""},"cta":{"title":"","sub":"","button":""},"channelTips":["","",""]}'
     ].filter(function (x) { return x !== null; }).join('\n');
 
-    const r = await call(key, SB.api.getModel(), prompt);
+    const r = await call(key, SB.api.getModel(), prompt, { maxTokens: 8192 });
     let d;
     try { d = parseJson(r.text); }
     catch (e) { throw new Error('AI 응답을 해석하지 못했습니다. [✨ 상세페이지 · SEO 생성]을 한 번 더 눌러 주세요.'); }
@@ -461,6 +542,8 @@
   };
 
   /* ---------------- TTS (성우 나레이션) ---------------- */
+  const TTS_FALLBACK = 'gemini-2.5-flash-preview-tts';
+
   function b64ToBytes(b64) {
     const bin = atob(b64);
     const out = new Uint8Array(bin.length);
@@ -472,24 +555,31 @@
     const key = SB.api.getKey();
     if (!key) return '';
     try {
+      const cached = readCache();
       const res = await fetch(BASE + '/models?pageSize=1000&key=' + encodeURIComponent(key));
-      if (!res.ok) return '';
+      if (!res.ok) return TTS_FALLBACK;
       const body = await res.json();
       const names = ((body && body.models) || []).map(function (m) {
         return { name: String(m.name || '').replace(/^models\//, ''), methods: m.supportedGenerationMethods || [] };
       }).filter(function (m) { return /tts|speech/i.test(m.name); });
-      if (!names.length) return '';
-      const stable = names.filter(function (m) { return !/preview|exp/.test(m.name); });
+      if (!names.length) return TTS_FALLBACK;
+      const stable = names.filter(function (m) { return !/exp|experimental/.test(m.name); });
       return (stable[0] || names[0]).name;
-    } catch (e) { return ''; }
+    } catch (e) { return TTS_FALLBACK; }
   };
 
   SB.ai.tts = async function (text, voiceName, styleText) {
     const key = SB.api.getKey();
     if (!key) throw new Error('API 키가 없습니다.');
     const model = await SB.ai.findTTSModel();
-    if (!model) throw new Error('이 키로 사용할 수 있는 TTS 모델이 없습니다.');
     const style = styleText || 'Read the following Korean narration naturally, like a professional Korean voice actor in a shopping short-form video.';
+    const body = {
+      contents: [{ parts: [{ text: style + '\n\n' + text }] }],
+      generationConfig: {
+        responseModalities: ['AUDIO'],
+        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voiceName || 'Kore' } } }
+      }
+    };
     const ctrl = new AbortController();
     const timer = setTimeout(function () { ctrl.abort(); }, 60000);
     try {
@@ -497,18 +587,12 @@
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: ctrl.signal,
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: style + '\n\n' + text }] }],
-          generationConfig: {
-            responseModalities: ['AUDIO'],
-            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voiceName || 'Kore' } } }
-          }
-        })
+        body: JSON.stringify(body)
       });
-      const body = await res.json().catch(function () { return null; });
-      if (!res.ok) throw new Error(errMsg(res.status, body));
-      const part = body && body.candidates && body.candidates[0] && body.candidates[0].content &&
-        body.candidates[0].content.parts && body.candidates[0].content.parts[0];
+      const data = await res.json().catch(function () { return null; });
+      if (!res.ok) throw new Error(errMsg(res.status, data));
+      const part = data && data.candidates && data.candidates[0] && data.candidates[0].content &&
+        data.candidates[0].content.parts && data.candidates[0].content.parts[0];
       const inline = part && part.inlineData;
       if (!inline || !inline.data) throw new Error('음성 응답이 비어 있습니다.');
       const mime = inline.mimeType || 'audio/L16;rate=24000';

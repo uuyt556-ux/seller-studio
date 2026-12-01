@@ -24,6 +24,7 @@
     raf: 0,
     recorder: null,
     voice: 'v01',
+    voiceRate: 1,
     bgm: '',
     bgmVol: 0.5,
     bgmCat: 'all',
@@ -39,6 +40,15 @@
   };
 
   /* ================= 기본 헬퍼 ================= */
+  function loadVoiceRate() {
+    try {
+      const v = parseFloat(localStorage.getItem('sb.voiceRate') || '1');
+      if (isFinite(v) && v >= 0.75 && v <= 1.5) return Math.round(v * 20) / 20;
+    } catch (e) {}
+    return 1;
+  }
+  S.voiceRate = loadVoiceRate();
+
   function easeOut(t) { return 1 - Math.pow(1 - U.clamp(t, 0, 1), 3); }
   function easeInOut(t) { t = U.clamp(t, 0, 1); return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
 
@@ -389,24 +399,43 @@
   function buildTimeline() {
     const s = S.script;
     if (!s || !s.cuts || !s.cuts.length) return { scenes: [], total: 0 };
-    const total = S.duration;
-    const hookDur = 2.6;
-    const endDur = 3.3;
     const n = s.cuts.length;
-    const per = Math.max(1.5, (total - hookDur - endDur) / n);
+    const hookDur = 2.6;
+    let endDur = 3.3;
+    const base = S.duration;
+    // 나레이션이 있으면 그 길이에 맞춰 영상을 늘린다(목소리가 잘리지 않게). 최대 60초.
+    const narrDur = (S.narrate && S.voiceBuf) ? (S.voiceBuf.duration / (S.voiceRate || 1)) : 0;
+    const total = narrDur ? Math.min(60, Math.max(base, narrDur + 0.9)) : base;
+    const body = Math.max(1.2, total - hookDur - endDur);
+
+    // 컷 길이: 자막이 긴 컷에 시간을 더 준다(목소리와 자막 타이밍을 맞춘다)
+    const weights = s.cuts.map(function (c) {
+      return Math.max(6, String(c.caption || '').length + String(c.sub || '').length * 0.4);
+    });
+    const wsum = weights.reduce(function (a, b) { return a + b; }, 0) || 1;
+    const minEach = 1.3;
+    let durs;
+    if (minEach * n >= body) {
+      durs = s.cuts.map(function () { return body / n; });
+    } else {
+      const extra = body - minEach * n;
+      durs = weights.map(function (w) { return minEach + extra * (w / wsum); });
+    }
+
     const scenes = [];
     const first = S.media[0];
     scenes.push({ type: 'hook', dur: hookDur, media: first, demo: state.demo });
     s.cuts.forEach(function (c, i) {
       const item = S.media.length ? S.media[i % S.media.length] : null;
       scenes.push({
-        type: 'photo', dur: per, media: item,
+        type: 'photo', dur: durs[i] || 1.5, media: item,
         caption: c.caption, sub: c.sub,
         dir: i % 2 === 0 ? 1 : -1, brand: state.brand, demo: state.demo
       });
     });
     scenes.push({ type: 'end', dur: endDur, demo: state.demo });
-    return { scenes: scenes, total: hookDur + per * n + endDur };
+    const sum = scenes.reduce(function (a, sc) { return a + sc.dur; }, 0);
+    return { scenes: scenes, total: sum };
   }
 
   function activeVideo(scene) {
@@ -766,13 +795,18 @@
     await requestWakeLock();
     try { drawAt(ctx, tl, 0); } catch (e) {}
 
-    // 오디오 시작
+    // 오디오 시작 (나레이션이 있으면 BGM은 자동으로 깔아준다)
+    const narrOn = !!(S.narrate && S.voiceBuf && SB.audio);
     if (S.bgm && SB.audio) {
-      SB.audio.setVolume(S.bgmVol);
+      SB.audio.setVolume(narrOn ? S.bgmVol * 0.55 : S.bgmVol);
       SB.audio.play(S.bgm);
     }
-    if (S.narrate && S.voiceBuf && SB.audio) {
-      try { S.narrSrc = SB.audio.playBuffer(S.voiceBuf); } catch (e) { S.narrSrc = null; }
+    if (narrOn) {
+      try {
+        // 말하기 속도만큼 길이를 늘리거나 줄인 오디오(피치 유지)를 만들어 녹음한다
+        S.narrBuf = SB.audio.stretch(S.voiceBuf, S.voiceRate);
+        S.narrSrc = SB.audio.playBuffer(S.narrBuf);
+      } catch (e) { S.narrSrc = null; S.narrBuf = null; }
     }
 
     try { rec.start(200); } catch (e) {
@@ -838,7 +872,9 @@
     bar.style.width = '100%';
     pctEl.textContent = '100%';
     const mb = (blob.size / 1048576).toFixed(1);
-    metaEl.textContent = '완료 · ' + S.duration + '초 · ' + mb + 'MB (' + (hasAudio ? '오디오 포함' : '무음') + ')';
+    const secs = Math.round(tl.total);
+    metaEl.textContent = '완료 · ' + secs + '초 · ' + mb + 'MB (' + (hasAudio ? (narrOn ? '성우 ' + S.voiceRate.toFixed(2) + 'x + BGM' : 'BGM 포함') : '무음') + ')';
+    if (S.bgm && SB.audio) SB.audio.setVolume(S.bgmVol);
     dlBtn.disabled = false;
     document.getElementById('s-preview-play').disabled = false;
     SB.toast('영상이 완성됐습니다. 아래에서 재생하거나 저장하세요.', 'ok', 4000);
@@ -889,11 +925,44 @@
         S.voice = id;
         U.$$('#s-voices .voice-card').forEach(function (c) { c.classList.toggle('on', c.dataset.voice === id); });
         const text = S.script ? narrateText().slice(0, 180) : SB.voice.find(id).demo;
-        if (!SB.voice.speak(text, id)) { SB.toast('이 브라우저는 음성 합성을 지원하지 않습니다.', 'err'); return; }
+        if (!SB.voice.speak(text, id, null, S.voiceRate)) { SB.toast('이 브라우저는 음성 합성을 지원하지 않습니다.', 'err'); return; }
         b.classList.add('playing');
+        SB.toast('미리듣기 · ' + SB.voice.find(id).name + ' · ' + S.voiceRate.toFixed(2) + 'x', 'ok', 1600);
         setTimeout(function () { b.classList.remove('playing'); }, 2200);
       });
     });
+  }
+
+  /* ---- 성우 말하기 속도 UI ---- */
+  function setVoiceRate(v, announce) {
+    const n = U.clamp(Math.round((parseFloat(v) || 1) * 20) / 20, 0.75, 1.5);
+    S.voiceRate = n;
+    try { localStorage.setItem('sb.voiceRate', String(n)); } catch (e) {}
+    renderSpeedUI();
+    if (announce) SB.toast('말하기 속도 ' + n.toFixed(2) + 'x', 'ok', 1400);
+  }
+
+  function renderSpeedUI() {
+    const range = document.getElementById('s-speed-range');
+    const val = document.getElementById('s-speed-val');
+    if (range) range.value = String(S.voiceRate);
+    if (val) val.textContent = S.voiceRate.toFixed(2) + 'x';
+    U.$$('#s-speed-presets [data-rate]').forEach(function (b) {
+      const r = parseFloat(b.dataset.rate);
+      b.classList.toggle('on', Math.abs(r - S.voiceRate) < 0.001);
+    });
+  }
+
+  function bindSpeedUI() {
+    const range = document.getElementById('s-speed-range');
+    if (range) {
+      range.addEventListener('input', function () { setVoiceRate(range.value, false); });
+      range.addEventListener('change', function () { setVoiceRate(range.value, true); });
+    }
+    U.$$('#s-speed-presets [data-rate]').forEach(function (b) {
+      b.addEventListener('click', function () { setVoiceRate(b.dataset.rate, true); });
+    });
+    renderSpeedUI();
   }
 
   function renderBgmUI() {
@@ -995,7 +1064,8 @@
     try {
       const out = await SB.ai.tts(narrateText(), v.gemini, 'Read the following Korean shopping short-form narration in a ' + v.tone + ' tone, natural and confident.');
       S.voiceBuf = out.buffer;
-      if (note) note.textContent = '성우 음성 ' + out.duration.toFixed(1) + '초 준비 완료';
+      const playSec = out.duration / S.voiceRate;
+      if (note) note.textContent = '성우 음성 ' + playSec.toFixed(1) + '초 · ' + S.voiceRate.toFixed(2) + 'x 속도로 영상에 들어갑니다';
       return true;
     } catch (e) {
       SB.toast('성우 나레이션 생성 실패: ' + (e.message || e) + ' — BGM만 녹음합니다.', 'err', 6000);
@@ -1124,6 +1194,7 @@
     });
 
     renderVoiceUI();
+    bindSpeedUI();
     renderBgmUI();
     renderFontUI();
     narrateEnough();
@@ -1139,6 +1210,7 @@
     generate: generate,
     startRender: startRender,
     drawPoster: drawPoster,
+    refreshKeyState: narrateEnough,
     get state() { return S; }
   };
 
