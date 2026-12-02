@@ -100,7 +100,8 @@
       buildSegments();
       renderTimeline();
       renderCutList();
-      SB.toast('무음 ' + (Math.max(0, C.segments.length ? 1 : 0) ? '' : '') + '구간을 찾아 ' + C.segments.length + '개 컷으로 정리했습니다.', 'ok', 3200);
+      seekPreview(0);
+      SB.toast('무음 구간을 찾아 ' + C.segments.length + '개 컷으로 정리했습니다.', 'ok', 3200);
     } catch (e) {
       // 오디오 분석 실패 → 전체를 한 컷으로
       C.speech = [{ start: 0, end: C.duration }];
@@ -351,6 +352,17 @@
     ctx.restore();
   }
 
+  function seekPreview(i) {
+    if (!C.video) return;
+    const seg = C.segments[i || 0] || { start: 0 };
+    const done = function () { drawFrame(); };
+    try {
+      C.video.addEventListener('seeked', done, { once: true });
+      C.video.currentTime = Math.min((C.duration || seg.start + 0.1) - 0.05, seg.start + 0.12);
+    } catch (e) { done(); }
+    setTimeout(done, 700);
+  }
+
   function drawFrame() {
     const cv = $('c-canvas');
     if (!cv) return;
@@ -359,6 +371,13 @@
     ctx.fillRect(0, 0, C.W, C.H);
     if (C.video && C.video.readyState >= 2) {
       try { cover(ctx, C.video, C.W, C.H); } catch (e) {}
+    } else {
+      ctx.save();
+      ctx.fillStyle = 'rgba(203,213,225,.6)';
+      ctx.font = '700 ' + Math.round(C.W * 0.038) + 'px "Pretendard","Noto Sans KR",sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('▶ 컷 미리보기를 누르면 영상이 재생됩니다', C.W / 2, C.H * 0.5);
+      ctx.restore();
     }
     const line = C.lines[C.idx] || '';
     drawOverlay(ctx, line, 1);
@@ -478,7 +497,10 @@
         if (C.video.currentTime < seg.start - 0.05) C.video.currentTime = seg.start;
         drawFrame();
         const p = $('c-exportbar');
-        elapsed = Math.min(total, (performance.now() - started) / 1000);
+        let played = 0;
+        for (let k = 0; k < C.idx && k < C.segments.length; k++) played += C.segments[k].end - C.segments[k].start;
+        played += Math.max(0, Math.min(seg.end - seg.start, C.video.currentTime - seg.start));
+        elapsed = Math.min(total, played);
         if (p) p.style.width = (elapsed / total * 100).toFixed(1) + '%';
         const pc = $('c-exportpct');
         if (pc) pc.textContent = Math.round(elapsed / total * 100) + '%';
@@ -582,7 +604,7 @@
     const ap = $('c-apply');
     if (ap) ap.addEventListener('click', function () {
       if (!C.env) { SB.toast('영상을 먼저 넣어 주세요.', 'err'); return; }
-      detect(); buildSegments(); renderTimeline(); renderCutList(); drawFrame();
+      detect(); buildSegments(); renderTimeline(); renderCutList(); C.idx = 0; seekPreview(0);
       SB.toast('컷 ' + C.segments.length + '개로 다시 정리했습니다.', 'ok');
     });
     const ta = $('c-script');

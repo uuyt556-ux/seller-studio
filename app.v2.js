@@ -360,6 +360,26 @@
         SB.toast('PC 설치형에서만 폴더를 열 수 있습니다. 웹에서는 내 프로젝트에 저장됩니다.', 'err', 4000);
       }
     });
+    /* 상세페이지 → 쇼츠 연동 : 상품 정보를 쇼츠 원고 칸으로 넘긴다 */
+    const dts = $('#d-to-shorts');
+    if (dts) dts.addEventListener('click', function () {
+      const name = ($('#d-name') || {}).value || '';
+      if (!name) { SB.toast('상세페이지 상품명을 먼저 입력해 주세요.', 'err'); return; }
+      const feats = ($('#d-features') || {}).value || '';
+      const price = String(($('#d-price') || {}).value || '').replace(/[^\d]/g, '');
+      const origin = String(($('#d-origin') || {}).value || '').replace(/[^\d]/g, '');
+      const brandEl = $('#d-brand');
+      const pts = [];
+      feats.split(/\n|\/|·/).forEach(function (x) { const t = x.trim(); if (t) pts.push(t); });
+      if (price) pts.push((origin ? '정가 ' + Number(origin).toLocaleString('ko-KR') + '원 → ' : '') + '판매가 ' + Number(price).toLocaleString('ko-KR') + '원');
+      const sn = $('#s-name'); const sp = $('#s-points'); const sb = $('#s-brand');
+      if (sn) sn.value = name;
+      if (sp) sp.value = pts.join('\n');
+      if (sb && brandEl && brandEl.value) sb.value = brandEl.value;
+      showTab('shorts');
+      SB.toast('상세페이지 내용을 쇼츠 원고 칸에 넣었습니다. 사진·영상을 넣고 [AI 원고 3안]을 눌러 주세요.', 'ok', 5000);
+    });
+
     const dc = $('#set-download-app');
     if (dc) dc.addEventListener('click', function () {
       SB.toast('윈도우 설치형은 GitHub Releases에서 내려받을 수 있습니다.', 'ok', 4000);
