@@ -349,7 +349,11 @@ body.tab-shorts .v2-dock { display: block; }
 }
 .v2-dock-btn.render { background: linear-gradient(180deg, #7a5cff, #6a48f5); border-color: #6a48f5; color: #fff; }
 .v2-dock-btn:disabled { opacity: .42; }
-@media (min-width: 1024px) { body.tab-shorts .v2-dock { position: sticky; } body.tab-shorts .v2-main { padding-bottom: 12px; } }
+@media (min-width: 1024px) {
+  /* PC 에서는 미리보기 카드의 버튼을 쓰고, 하단 고정 도크는 띄우지 않는다 */
+  .v2-dock { display: none !important; }
+  .v2-main { padding-bottom: 40px; }
+}
 
 /* ---------- 내 프로젝트 ---------- */
 .v2-projects { margin-top: 22px; }
@@ -472,4 +476,21 @@ body.tab-shorts .v2-dock { display: block; }
 @media (max-width: 400px) {
   .v2-tab { font-size: 11.2px; }
   .v2-dock-line .meta { display: none; }
+}
+
+/* hidden 속성이 항상 이기도록 (v2-badge/버튼의 display 규칙보다 우선) */
+[hidden] { display: none !important; }
+
+/* 컷 편집 안내 3단계 */
+.v2-guide3 { display: grid; gap: 8px; margin-top: 12px; }
+.v2-guide3 > div {
+  display: flex; gap: 9px; align-items: flex-start;
+  border: 1px solid #f0f1f6; background: #fcfcfe; border-radius: 11px; padding: 9px 11px;
+}
+.v2-guide3 b { font-size: 12px; font-weight: 900; display: block; color: #111827; }
+.v2-guide3 small { display: block; font-size: 11px; color: #8b91a0; font-weight: 600; margin-top: 1px; line-height: 1.5; }
+.v2-guide3 .gn {
+  width: 22px; height: 22px; flex: 0 0 auto; border-radius: 50%;
+  background: var(--v2-purple-soft); color: #5b46d6; font-size: 11px; font-weight: 900;
+  display: grid; place-items: center; margin-top: 1px;
 }

@@ -110,7 +110,7 @@
     } catch (e) {
       APP.projects.unshift(rec); // 메모리 폴백
     }
-    await refreshProjects();
+    await loadProjects();
     SB.toast('내 프로젝트에 저장했습니다.', 'ok', 2200);
     return rec;
   }
@@ -235,6 +235,11 @@
     const p = (APP.projects || []).filter(function (x) { return x.id === id; })[0];
     if (!p) return;
     const base = SB.util.safeName(p.title, 'sellerboost');
+    if (p.kind === 'detail') {
+      const done = function () { if (SB.detail && SB.detail.downloadPng) SB.detail.downloadPng(); };
+      if (SB.detail && SB.detail.loadProject) { SB.detail.loadProject(p); setTimeout(done, 500); }
+      return;
+    }
     if (p.video) {
       const ext = (p.video.type || '').indexOf('mp4') >= 0 ? 'mp4' : 'webm';
       SB.util.download(p.video, base + '.' + ext);

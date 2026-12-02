@@ -11,13 +11,13 @@
 <meta property="og:title" content="셀러부스트 AI v2.0 — 쇼츠·상세페이지 자동 제작">
 <meta property="og:description" content="영상·사진 몇 개 → AI 원고 3안 + 성우 나레이션 + 프로 자막 쇼츠, 860px 상세페이지, 컷·자막 자동 편집까지.">
 <meta property="og:type" content="website">
-<link rel="icon" href="favicon.svg?v=2.0.0" type="image/svg+xml">
+<link rel="icon" href="favicon.svg?v=2.0.1" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Black+Han+Sans&family=Cute+Font&family=Do+Hyeon&family=East+Sea+Dokdo&family=Gaegu:wght@400;700&family=Gamja+Flower&family=Gasoek+One&family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Hahmlet:wght@400;700;900&family=Hi+Melody&family=IBM+Plex+Sans+KR:wght@400;500;700&family=Jua&family=Nanum+Brush+Script&family=Nanum+Gothic+Coding:wght@400;700&family=Nanum+Pen+Script&family=Noto+Serif+KR:wght@400;700;900&family=Song+Myung&family=Yeon+Sung&display=swap">
-<link rel="stylesheet" href="style.css?v=2.0.0">
-<link rel="stylesheet" href="v2.css?v=2.0.0">
+<link rel="stylesheet" href="style.css?v=2.0.1">
+<link rel="stylesheet" href="v2.css?v=2.0.1">
 <noscript><style>.v2-drop-noscript{display:block!important}</style></noscript>
 </head>
 <body class="tab-shorts">
@@ -85,7 +85,7 @@
               <span class="spacer"></span>
               <button class="v2-btn" id="s-sample" type="button">샘플로 바로 체험하기</button>
             </div>
-            <div class="v2-thumbs" id="s-thumbs"></div>
+            <div class="thumbs v2-thumbs" id="s-thumbs"></div>
           </div>
 
           <!-- 단계형 설정 -->
@@ -407,6 +407,11 @@
               <b>편집할 영상을 넣으세요</b>
               <p>mp4 · mov · webm · 무음 구간을 찾아 말하는 부분만 남기고, 자막까지 자동으로 붙여요</p>
               <input id="c-file" type="file" accept="video/mp4,video/quicktime,video/webm,video/*" hidden>
+            </div>
+            <div class="v2-guide3">
+              <div><span class="gn">1</span><div><b>영상을 넣으면 무음 구간을 자동으로 찾아요</b><small>말하는 부분만 남기고, 컷 사이 침묵은 잘라냅니다. 앞뒤 여유로 컷 감각을 조절하세요.</small></div></div>
+              <div><span class="gn">2</span><div><b>대본 한 줄이 자막 한 줄이 돼요</b><small>[🎬 쇼츠 원고 가져오기]로 1번 탭에서 만든 원고를 그대로 가져오거나 직접 입력하세요.</small></div></div>
+              <div><span class="gn">3</span><div><b>비율을 고르고 내보내면 끝</b><small>9:16·1:1·16:9 프레임에 프로 자막을 얹어 .webm으로 저장하고 내 프로젝트에 남습니다.</small></div></div>
             </div>
             <div class="v2-mini" id="c-fname" style="margin-top:8px"></div>
             <div class="v2-mini" id="c-fmeta"></div>
@@ -768,16 +773,16 @@
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
-<script src="core.js?v=2.0.0" defer></script>
-<script src="fonts.js?v=2.0.0" defer></script>
-<script src="audio.js?v=2.0.0" defer></script>
-<script src="media.js?v=2.0.0" defer></script>
-<script src="sample.js?v=2.0.0" defer></script>
-<script src="gemini.js?v=2.0.0" defer></script>
-<script src="shorts.js?v=2.0.0" defer></script>
-<script src="detail.js?v=2.0.0" defer></script>
-<script src="promptbook.js?v=2.0.0" defer></script>
-<script src="cut.js?v=2.0.0" defer></script>
-<script src="app.v2.js?v=2.0.0" defer></script>
+<script src="core.js?v=2.0.1" defer></script>
+<script src="fonts.js?v=2.0.1" defer></script>
+<script src="audio.js?v=2.0.1" defer></script>
+<script src="media.js?v=2.0.1" defer></script>
+<script src="sample.js?v=2.0.1" defer></script>
+<script src="gemini.js?v=2.0.1" defer></script>
+<script src="shorts.js?v=2.0.1" defer></script>
+<script src="detail.js?v=2.0.1" defer></script>
+<script src="promptbook.js?v=2.0.1" defer></script>
+<script src="cut.js?v=2.0.1" defer></script>
+<script src="app.v2.js?v=2.0.1" defer></script>
 </body>
 </html>
