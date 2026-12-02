@@ -1,0 +1,68 @@
+{
+  "name": "sellerboost-ai",
+  "productName": "SellerBoostAI",
+  "version": "2.0.0",
+  "description": "셀러부스트 AI — 영상·사진으로 쇼츠·상세페이지 자동 제작 (원철프로그램연구소)",
+  "main": "main.js",
+  "author": "원철프로그램연구소",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis portable --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "dependencies": {
+    "ffmpeg-static": "^5.2.0"
+  },
+  "build": {
+    "appId": "com.woncheol.sellerboost",
+    "productName": "SellerBoostAI",
+    "copyright": "원철프로그램연구소",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "package.json",
+      "lib/**/*",
+      "web/**/*"
+    ],
+    "asarUnpack": [
+      "node_modules/ffmpeg-static/**"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "셀러부스트 AI",
+      "artifactName": "SellerBoostAI-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "SellerBoostAI-Portable-${version}.${ext}"
+    }
+  }
+}
