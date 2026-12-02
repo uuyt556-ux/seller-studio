@@ -494,3 +494,16 @@ body.tab-shorts .v2-dock { display: block; }
   background: var(--v2-purple-soft); color: #5b46d6; font-size: 11px; font-weight: 900;
   display: grid; place-items: center; margin-top: 1px;
 }
+
+/* ---------- v2.0.2 보정 ---------- */
+.v2-tab .lbl-short { display: none; }
+@media (max-width: 720px) {
+  .v2-tab .lbl-full { display: none; }
+  .v2-tab .lbl-short { display: inline; }
+}
+.v2-thumbs .thumb { aspect-ratio: 9 / 16; }
+@media (min-width: 1024px) {
+  .v2-work-right .v2-frame { max-width: 252px; }
+  .v2-work-right .v2-frame[data-ratio="1:1"] { max-width: 260px; }
+  .v2-work-right .v2-frame[data-ratio="16:9"] { max-width: 100%; }
+}

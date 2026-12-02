@@ -1459,7 +1459,7 @@
       input.value = '';
     });
 
-    document.getElementById('s-sample').addEventListener('click', function () { fillSample(false); });
+    document.getElementById('s-sample').addEventListener('click', function () { fillSample(true); });
     document.getElementById('s-gen').addEventListener('click', generate);
     document.getElementById('s-render').addEventListener('click', async function () {
       if (!S.rendering) await prepareNarration();
