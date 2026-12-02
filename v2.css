@@ -507,3 +507,7 @@ body.tab-shorts .v2-dock { display: block; }
   .v2-work-right .v2-frame[data-ratio="1:1"] { max-width: 260px; }
   .v2-work-right .v2-frame[data-ratio="16:9"] { max-width: 100%; }
 }
+
+.v2-step > header .tap { white-space: nowrap; }
+@media (max-width: 720px) { .v2-step .font-grid { max-height: 420px; } }
+@media (min-width: 1024px) { .v2-step .font-grid { max-height: none; overflow: visible; } }
