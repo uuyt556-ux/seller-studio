@@ -6,392 +6,269 @@
 <meta name="color-scheme" content="light only">
 <meta name="theme-color" content="#ffffff">
 <meta name="format-detection" content="telephone=no">
-<title>셀러부스트 AI — 쇼츠·상세페이지 올인원 스튜디오 | 원철프로그램연구소</title>
-<meta name="description" content="상품 사진 몇 장으로 9:16 쇼츠 영상과 스마트스토어·쿠팡 상세페이지, SEO 상품명·태그를 자동으로 만듭니다. 내 Gemini API 키로 쓰는 서버비 0원 셀러 스튜디오.">
-<meta property="og:title" content="셀러부스트 AI — 쇼츠·상세페이지 올인원 스튜디오">
-<meta property="og:description" content="사진·영상 몇 개 → AI 성우 나레이션이 들어간 15초 쇼츠 + 860px 상세페이지 + SEO 상품명·태그. 와디즈 서포터 전용.">
+<title>셀러부스트 AI v2.0 — 영상·사진으로 쇼츠·상세페이지 자동 제작 | 원철프로그램연구소</title>
+<meta name="description" content="영상·사진을 여러 개 넣으면 AI가 원고를 쓰고, 성우 목소리로 읽어 쇼츠·상세페이지까지 완성합니다. 폰·PC 웹과 윈도우 설치형(.exe)으로 함께 씁니다.">
+<meta property="og:title" content="셀러부스트 AI v2.0 — 쇼츠·상세페이지 자동 제작">
+<meta property="og:description" content="영상·사진 몇 개 → AI 원고 3안 + 성우 나레이션 + 프로 자막 쇼츠, 860px 상세페이지, 컷·자막 자동 편집까지.">
 <meta property="og:type" content="website">
-<link rel="icon" href="favicon.svg?v=1.5.1" type="image/svg+xml">
+<link rel="icon" href="favicon.svg?v=2.0.0" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Black+Han+Sans&family=Cute+Font&family=Do+Hyeon&family=East+Sea+Dokdo&family=Gaegu:wght@400;700&family=Gamja+Flower&family=Gasoek+One&family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Hahmlet:wght@400;700;900&family=Hi+Melody&family=IBM+Plex+Sans+KR:wght@400;500;700&family=Jua&family=Nanum+Brush+Script&family=Nanum+Gothic+Coding:wght@400;700&family=Nanum+Pen+Script&family=Noto+Serif+KR:wght@400;700;900&family=Song+Myung&family=Yeon+Sung&display=swap">
-<link rel="stylesheet" href="style.css?v=1.5.1">
-<noscript><style>.intro{display:none!important}</style></noscript>
+<link rel="stylesheet" href="style.css?v=2.0.0">
+<link rel="stylesheet" href="v2.css?v=2.0.0">
+<noscript><style>.v2-drop-noscript{display:block!important}</style></noscript>
 </head>
 <body class="tab-shorts">
 
-<!-- ================= 인트로 스플래시 (v1.2) ================= -->
-<div class="intro" id="sb-intro" role="dialog" aria-modal="true" aria-label="셀러부스트 AI 시작 화면">
-  <span class="intro-frame" aria-hidden="true"></span>
-  <span class="intro-grid" aria-hidden="true"></span>
-
-  <button class="intro-skip" id="intro-skip" type="button">건너뛰기 <span class="ar" aria-hidden="true">›</span></button>
-
-  <div class="intro-stage">
-    <div class="intro-emblem" aria-hidden="true">
-      <span class="intro-halo"></span>
-      <span class="intro-ring"></span>
-      <span class="intro-tile">
-        <svg class="intro-mark" viewBox="0 0 64 64" fill="none">
-          <defs>
-            <linearGradient id="sbGold" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#fdf2d2"/><stop offset="1" stop-color="#e2b558"/>
-            </linearGradient>
-          </defs>
-          <rect class="mk-draw mk-1" pathLength="100" x="15" y="24.5" width="34" height="26.5" rx="8" stroke="#fff" stroke-width="3.6"/>
-          <path class="mk-draw mk-2" pathLength="100" d="M24.5 25v-2.6a7.5 7.5 0 0 1 15 0V25" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/>
-          <path class="mk-3" d="M28.8 33.4 37.4 38 28.8 42.6Z" fill="url(#sbGold)" stroke="url(#sbGold)" stroke-width="2.6" stroke-linejoin="round"/>
-          <path class="mk-4" d="M51 11.6l1.8 4.4 4.4 1.8-4.4 1.8-1.8 4.4-1.8-4.4-4.4-1.8 4.4-1.8z" fill="#f9e3a8"/>
-        </svg>
+<!-- ================= 헤더 ================= -->
+<header class="v2-head">
+  <div class="v2-head-in">
+    <a class="v2-brand" href="#" aria-label="셀러부스트 AI 홈" style="text-decoration:none;color:inherit">
+      <span class="v2-logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 3.2c3.4 4.1 5.6 6.9 5.6 9.6A5.6 5.6 0 0 1 12 18.4a5.6 5.6 0 0 1-5.6-5.6C6.4 10.1 8.6 7.3 12 3.2Z" fill="#fff" opacity=".96"/><path d="M12 8.4c1.5 1.9 2.4 3.2 2.4 4.4a2.4 2.4 0 0 1-4.8 0c0-1.2.9-2.5 2.4-4.4Z" fill="#7c5cff"/><path d="M8.2 19.6h7.6" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".9"/></svg>
       </span>
-      <span class="intro-particles"><i></i><i></i><i></i><i></i></span>
-    </div>
-
-    <p class="intro-word">셀러부스트 <span class="ai">AI</span></p>
-    <p class="intro-latin">SELLERBOOST AI</p>
-    <span class="intro-div"><i></i></span>
-    <p class="intro-sub">쇼츠·릴스 <span class="sep">·</span> 상세페이지 올인원 스튜디오</p>
-    <div class="intro-prog" aria-hidden="true"><i></i></div>
-  </div>
-
-  <p class="intro-foot"><b>원철프로그램연구소</b></p>
-</div>
-
-<script>
-/* 인트로 스플래시 제어 — 클릭·건너뛰기·Esc 로 즉시 전환, 종료 후 본 화면 전개 */
-(function () {
-  var el = document.getElementById('sb-intro');
-  if (!el) return;
-  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var HOLD = reduce ? 700 : 1900;
-  var OUT = reduce ? 200 : 560;
-  var done = false, finished = false, waiters = [], scrollY = window.pageYOffset || 0;
-
-  function fire() {
-    finished = true;
-    var list = waiters; waiters = [];
-    for (var i = 0; i < list.length; i++) { try { list[i](); } catch (e) {} }
-    try { document.dispatchEvent(new CustomEvent('sb:intro-done')); } catch (e) {}
-  }
-  function finish() {
-    if (finished) return;
-    el.setAttribute('hidden', '');
-    el.setAttribute('aria-hidden', 'true');
-    document.body.classList.remove('intro-lock');
-    if (scrollY > 0) { try { window.scrollTo(0, scrollY); } catch (e) {} }
-    fire();
-  }
-  function hide() {
-    if (done) return;
-    done = true;
-    el.classList.add('out');
-    var t = setTimeout(finish, OUT + 160);
-    el.addEventListener('transitionend', function onEnd(e) {
-      if (e.target === el && e.propertyName === 'opacity') {
-        el.removeEventListener('transitionend', onEnd); clearTimeout(t); finish();
-      }
-    }, false);
-  }
-
-  window.SBIntro = {
-    whenDone: function (cb) { if (finished) { try { cb(); } catch (e) {} } else { waiters.push(cb); } },
-    skip: hide
-  };
-
-  if (scrollY < 8) document.body.classList.add('intro-lock');
-  el.addEventListener('click', hide, false);
-  var skip = document.getElementById('intro-skip');
-  if (skip) skip.addEventListener('click', function (e) { e.stopPropagation(); hide(); });
-  document.addEventListener('keydown', function (e) {
-    if (!done && (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ')) hide();
-  });
-  setTimeout(hide, HOLD);
-})();
-</script>
-
-<!-- ================= 상단 ================= -->
-<header class="topbar">
-  <div class="wrap topbar-in">
-    <a class="brand" href="#top" aria-label="셀러부스트 AI 홈">
-      <span class="brand-mark" aria-hidden="true">
-        <svg viewBox="11.5 12 41 43" fill="none"><defs><linearGradient id="bmGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fdf2d2"/><stop offset="1" stop-color="#e2b558"/></linearGradient></defs><rect x="15" y="24.5" width="34" height="26.5" rx="8" stroke="#fff" stroke-width="4.6"/><path d="M24.5 25v-2.6a7.5 7.5 0 0 1 15 0V25" stroke="#fff" stroke-width="4.6" stroke-linecap="round"/><path d="M28.8 33.4 37.4 38 28.8 42.6Z" fill="url(#bmGold)" stroke="url(#bmGold)" stroke-width="2.6" stroke-linejoin="round"/></svg>
-      </span>
-      <span class="brand-text">
-        <span class="brand-name">셀러부스트 AI <span class="ver-badge">v1.5.1</span></span>
-        <span class="brand-sub">쇼츠 · 상세페이지 스튜디오</span>
+      <span class="v2-brand-txt">
+        <b>셀러부스트 AI <span class="v2-ver">v2.0</span></b>
+        <span>영상·사진을 여러 개 넣으면 AI가 원고를 쓰고, 성우 목소리로 읽어 쇼츠·상세까지 완성해요</span>
       </span>
     </a>
-    <div class="top-right">
-      <button class="chip" id="chip-key" type="button" title="Gemini API 키 설정">
-        <span class="dot"></span><span id="chip-key-text">API 키 미등록</span>
+    <div class="v2-head-right">
+      <button class="v2-badge" id="chip-license" type="button" title="이용권 상태 · 눌러서 등록">
+        <i></i><span id="chip-license-text">무료체험</span>
       </button>
-      <button class="chip demo" id="chip-license" type="button" title="이용권 상태">
-        <span class="dot"></span><span id="chip-license-text">체험 가능</span>
+      <button class="v2-icon-btn" id="btn-promptbook" type="button" title="프롬프트북 · 30일 미션">
+        <span class="ic">📚</span><span class="txt">프롬프트북·미션</span>
+      </button>
+      <button class="v2-icon-btn" id="btn-settings" type="button" title="설정 · Gemini API 키">
+        <span class="ic">⚙️</span><span class="txt">설정</span>
+      </button>
+      <button class="v2-badge" id="chip-key" type="button" title="Gemini API 키 상태" hidden>
+        <i></i><span id="chip-key-text">API 키 미등록</span>
       </button>
     </div>
   </div>
 </header>
 
-<div class="demo-banner">
-  <div class="wrap" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-    <span class="b">DEMO</span>
-    <span>샘플 데이터로 둘러보는 중입니다. 내려받는 결과물에는 <b>DEMO 워터마크</b>가 들어갑니다.</span>
-    <span class="spacer"></span>
-    <button class="btn btn-soft btn-sm" type="button" data-open-license>정식 이용권 등록</button>
-  </div>
-</div>
+<main class="v2-main" id="top">
+  <div class="v2-wrap">
 
-<main id="top">
-  <!-- ================= 히어로 ================= -->
-  <section class="hero">
-    <div class="wrap">
-      <div class="hero-grid">
-        <div>
-          <span class="eyebrow">원철프로그램연구소 · SELLERBOOST AI v1.5.1</span>
-          <h1>사진과 영상 몇 개면,<br><span class="mark">쇼츠 영상</span>과 <span class="mark">상세페이지</span>가 완성됩니다</h1>
-          <p class="lead">
-            상품 사진·동영상을 올리고 소구점만 적어 주세요. AI가 성격이 다른 <b>대본 3안</b>과 컷 자막을 만들고,
-            브라우저가 그 자리에서 <b>AI 성우 나레이션이 들어간 진짜 영상 파일(.webm)</b>로 렌더링합니다.
-            상세페이지는 SEO 상품명 5안·태그 10개와 함께 860px 통이미지(PNG/JPG)로 뽑아 드립니다.
-          </p>
-          <div class="hero-actions">
-            <button class="btn btn-primary" type="button" data-goto="shorts">🎬 쇼츠 만들기</button>
-            <button class="btn btn-ghost" type="button" data-goto="detail">🛒 상세페이지 만들기</button>
-            <button class="btn btn-ghost" type="button" data-goto="prompt">📘 프롬프트북 · 30일 미션</button>
-            <button class="btn btn-ghost" type="button" data-open-key>🔑 내 API 키 연결</button>
-          </div>
-          <div class="hero-note">
-            <span>✅ 서버비 0원 — 내 Gemini 키로 직접 호출</span>
-            <span>✅ 사진은 내 브라우저 밖으로 나가지 않음</span>
-            <span>✅ API 키 없이 샘플 모드로 체험</span>
-          </div>
-          <div class="stat-row">
-            <div class="stat"><b>성우 10종</b><span>목소리</span></div>
-            <div class="stat"><b>대본 3안</b><span>AI 선택</span></div>
-            <div class="stat"><b>폰트 20종</b><span>자막 스타일</span></div>
-          </div>
-        </div>
-        <div class="hero-visual" aria-hidden="true">
-          <div class="mini-phone" id="hero-phone">
-            <img src="photo1.jpg" alt="">
-            <div class="mini-hook">“이거 모르고 사면<br>한 박스 그냥 버립니다”</div>
-          </div>
-          <div class="mini-card">
-            <b>AI 대본 · 4컷 자동 생성</b>
-            <strong>후킹 → 실사용 → 가격 → 주문</strong>
-            <div class="mini-bars"><i></i><i></i><i></i><i></i></div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
+    <!-- 탭 -->
+    <nav class="v2-tabs" role="tablist" aria-label="셀러부스트 AI 메뉴">
+      <button class="v2-tab" role="tab" aria-selected="true" data-tab="shorts" aria-controls="panel-shorts"><span class="em">🎬</span>영상·사진으로 자동 제작</button>
+      <button class="v2-tab" role="tab" aria-selected="false" data-tab="detail" aria-controls="panel-detail"><span class="em">▤</span>상세페이지로 만들기</button>
+      <button class="v2-tab" role="tab" aria-selected="false" data-tab="cut" aria-controls="panel-cut"><span class="em">✂️</span>컷·자막 자동 편집</button>
+    </nav>
 
-  <!-- ================= 탭 ================= -->
-  <div class="tabs-wrap">
-    <div class="wrap">
-      <nav class="tabs" role="tablist" aria-label="스튜디오 메뉴">
-        <button class="tab" role="tab" id="tab-shorts" aria-selected="true" aria-controls="panel-shorts" data-tab="shorts"><span class="num">1</span>쇼츠 자동 제작기</button>
-        <button class="tab" role="tab" id="tab-detail" aria-selected="false" aria-controls="panel-detail" data-tab="detail"><span class="num">2</span>상세페이지 &amp; SEO</button>
-        <button class="tab" role="tab" id="tab-guide" aria-selected="false" aria-controls="panel-guide" data-tab="guide"><span class="num">3</span>사용 가이드 · 이용권</button>
-        <button class="tab" role="tab" id="tab-prompt" aria-selected="false" aria-controls="panel-prompt" data-tab="prompt"><span class="num">4</span>프롬프트북 · 30일 미션</button>
-      </nav>
-    </div>
-  </div>
+    <!-- ============================================================
+         탭 1 : 영상·사진으로 자동 제작
+         ============================================================ -->
+    <section class="v2-panel active" id="panel-shorts" role="tabpanel" aria-labelledby="tab-shorts">
+      <div class="v2-work" id="s-work">
+        <div class="v2-work-left">
 
-  <!-- ================= 패널 1 : 쇼츠 ================= -->
-  <section class="panel active" id="panel-shorts" role="tabpanel" aria-labelledby="tab-shorts">
-    <div class="wrap">
-      <div class="prompt-note panel-note" id="s-prompt-note" hidden></div>
-      <div class="studio-grid">
-
-        <!-- 입력 -->
-        <div>
-          <div class="card">
-            <div class="card-head">
-              <span class="step">1</span><h2>상품 정보</h2>
-              <span class="hint">필수 2개만 채우면 됩니다</span>
+          <!-- 드롭존 -->
+          <div class="v2-card v2-drop-card">
+            <div class="v2-drop" id="s-drop" role="button" tabindex="0" aria-label="영상이나 사진 올리기">
+              <span class="v2-drop-ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15" stroke-linecap="round"/></svg>
+              </span>
+              <b>영상이나 사진을 여러 개 끌어다 놓으세요</b>
+              <p>제품 영상 3~4개, 또는 사진 수십 장도 돼요. 사진은 천천히 움직이는 영상이 돼요 (mp4, mov, jpg, png)</p>
+              <input id="s-photos" type="file" accept="image/*,video/mp4,video/webm,video/quicktime,video/*" multiple hidden>
             </div>
-            <div class="field">
-              <label for="s-name">상품명 <span class="req">*</span></label>
-              <input class="input" id="s-name" type="text" placeholder="예) 제주 노지 햇감귤 10kg 로얄과">
+            <p class="v2-drop-note">영상이나 사진을 넣으면 아래에 원고·목소리·화면 비율·그래픽 설정이 나와요</p>
+            <div class="v2-drop-actions">
+              <span class="v2-mini" id="s-drop-note"></span>
+              <span class="v2-mini" id="s-media-count"></span>
+              <span class="spacer"></span>
+              <button class="v2-btn" id="s-sample" type="button">샘플로 바로 체험하기</button>
             </div>
-            <div class="field">
-              <label for="s-points">핵심 소구점 · 가격 <span class="req">*</span></label>
-              <textarea class="textarea" id="s-points" placeholder="예) 11월 28일 수확, 당도 11브릭스 이상 / 10kg 24,900원 (정가 35,900원) / 새벽 수확 후 당일 발송"></textarea>
-              <div class="help">가격·배송·차별점을 줄바꿈으로 적으면 자막에 그대로 반영됩니다.</div>
-            </div>
-            <div class="grid2">
-              <div class="field">
-                <label for="s-cta">마지막 주문 문구</label>
-                <input class="input" id="s-cta" type="text" placeholder="지금 주문하면 내일 도착">
-              </div>
-              <div class="field">
-                <label for="s-brand">브랜드 표기</label>
-                <input class="input" id="s-brand" type="text" placeholder="솔찬이네농수산">
-              </div>
-            </div>
+            <div class="v2-thumbs" id="s-thumbs"></div>
           </div>
 
-          <div class="card">
-            <div class="card-head">
-              <span class="step">2</span><h2>상품 사진 · 동영상</h2>
-              <span class="hint">사진 6장 / 영상 3개 · 사진 8MB · 영상 50MB</span>
-            </div>
-            <div class="dropzone" id="s-drop">
-              <div class="dz-ico">🎞️</div>
-              <p>사진·동영상을 끌어다 놓거나 눌러서 선택</p>
-              <small>첫 파일이 쇼츠의 첫 컷 · 세로 사진/영상 권장 · MP4(H.264)·WebM·MOV</small>
-              <input id="s-photos" type="file" accept="image/*,video/mp4,video/webm,video/quicktime,video/*" multiple>
-            </div>
-            <div class="media-note"><span id="s-drop-note"></span><span id="s-media-count"></span></div>
-            <div class="thumbs" id="s-thumbs"></div>
-          </div>
+          <!-- 단계형 설정 -->
+          <div class="v2-steps" id="s-steps" hidden>
 
-          <div class="card">
-            <div class="card-head">
-              <span class="step">3</span><h2>톤앤매너 · 길이</h2>
-            </div>
-            <div class="tone-grid" id="s-tones">
-              <label class="tone"><input type="radio" name="s-tone" value="deal" checked><span class="ico">⚡</span><b>후킹 특가</b><span>짧고 강한 세일즈</span></label>
-              <label class="tone"><input type="radio" name="s-tone" value="vlog"><span class="ico">🌿</span><b>감성 브이로그</b><span>산지·일상 스토리</span></label>
-              <label class="tone"><input type="radio" name="s-tone" value="review"><span class="ico">🔍</span><b>정보성 리뷰</b><span>스펙·비교·꿀팁</span></label>
-            </div>
-            <div class="field" style="margin-top:13px">
-              <label for="s-duration">영상 길이</label>
-              <select class="select" id="s-duration">
-                <option value="15" selected>15초 (쇼츠·릴스 기본)</option>
-                <option value="20">20초 (여유 있는 설명)</option>
-                <option value="30">30초 (스토리형)</option>
-              </select>
-            </div>
-            <div class="action-bar">
-              <button class="btn btn-primary grow" id="s-gen" type="button">✨ AI 대본 생성</button>
-              <button class="btn btn-ghost" id="s-sample" type="button">샘플 데이터</button>
-            </div>
-            <div class="action-note" id="s-gen-note">한 번 누르면 성격이 다른 대본 3안(후킹·공감·특가)을 만듭니다. API 키가 없으면 내장 샘플 생성기가 대신합니다.</div>
-          </div>
-
-          <div class="card">
-            <div class="card-head">
-              <span class="step">4</span><h2>성우 목소리 10종</h2>
-              <span class="hint">Gemini 목소리 10종 1:1</span>
-            </div>
-            <p class="card-desc">대본을 읽을 목소리를 고르세요. <b>▶</b>를 누르면 그 자리에서 미리 들려드립니다. API 키를 연결하면 <b>성우마다 다른 실제 Gemini 목소리</b>로 재생되고, 키가 없어도 <b>성우별 오프라인 샘플</b>로 10종을 들어볼 수 있습니다.</p>
-            <div class="voice-grid" id="s-voices"></div>
-            <div class="voice-speed" id="s-speed">
-              <div class="vs-head">
-                <b>말하기 속도</b>
-                <span class="vs-val" id="s-speed-val">1.00x</span>
-                <span class="vs-hint">미리듣기와 영상에 들어가는 나레이션에 똑같이 적용됩니다</span>
-              </div>
-              <input type="range" id="s-speed-range" min="0.75" max="1.5" step="0.05" value="1" aria-label="성우 말하기 속도">
-              <div class="vs-scale"><span>0.75x 느리게</span><span>1.0x</span><span>1.5x 빠르게</span></div>
-              <div class="vs-presets" id="s-speed-presets">
-                <button class="fchip" type="button" data-rate="0.85">느리게</button>
-                <button class="fchip on" type="button" data-rate="1">보통</button>
-                <button class="fchip" type="button" data-rate="1.15">빠르게</button>
-                <button class="fchip" type="button" data-rate="1.3">쇼츠 텐션</button>
-              </div>
-            </div>
-            <div class="voice-foot">
-              <button class="btn btn-ghost btn-sm" id="s-voice-stop" type="button">■ 미리듣기 정지</button>
-              <label class="switch" id="s-narrate-wrap" for="s-narrate">
-                <input type="checkbox" id="s-narrate">
-                <span class="sw-track" aria-hidden="true"></span>
-                <span class="sw-text">AI 성우 나레이션을 영상에 넣기</span>
-              </label>
-            </div>
-            <div class="action-note" id="s-narrate-hint">API 키를 연결하면 선택한 성우의 목소리가 Gemini TTS로 생성되어 영상에 함께 녹음됩니다.</div>
-          </div>
-
-          <div class="card">
-            <div class="card-head">
-              <span class="step">5</span><h2>자막 폰트 20종</h2>
-              <span class="hint" id="s-font-status">글꼴 20종</span>
-            </div>
-            <p class="card-desc">20종이 전부 다른 개성입니다 — 제목·임팩트 5, 붓·손글씨 8, 명조 4, 모던·모노 3. 고른 폰트가 자막과 영상에 그대로 적용됩니다.</p>
-            <div class="fchips" id="s-font-cats"></div>
-            <div class="font-grid" id="s-fonts"></div>
-          </div>
-
-          <!-- 대본 결과 -->
-          <div class="card" id="s-script-card" hidden>
-            <div class="card-head">
-              <span class="step">6</span><h2>AI 대본 3안 · 자막</h2>
-              <span class="hint">글자를 눌러 바로 고칠 수 있어요</span>
-            </div>
-            <div class="var-head">
-              <b>성격이 다른 대본 3안</b>
-              <span>마음에 드는 안을 누르면 자막·나레이션에 바로 적용됩니다</span>
-            </div>
-            <div class="var-cards" id="s-variants"></div>
-            <div class="err-box" id="s-gen-err" hidden></div>
-            <div class="script-block">
-              <div class="script-tabs">
-                <button type="button" class="active" data-spane="script">대본</button>
-                <button type="button" data-spane="tags">해시태그</button>
-              </div>
-              <div class="script-body">
-                <div class="script-pane active" data-pane="script">
-                  <div class="hook-box">
-                    <small>HOOK · 첫 3초</small>
-                    <div class="hook-text" id="s-hook" contenteditable="true" spellcheck="false"></div>
-                  </div>
-                  <div class="cut-list" id="s-cuts"></div>
+            <!-- 1. 원고 -->
+            <section class="v2-card v2-step">
+              <header>
+                <span class="n">1</span>
+                <div>
+                  <b>원고</b>
+                  <small>AI가 후킹·공감·특가 3안을 쓰고, 원하는 문장으로 고쳐 쓸 수 있어요</small>
                 </div>
-                <div class="script-pane" data-pane="tags">
-                  <div class="tag-cloud" id="s-tags"></div>
-                  <div class="action-bar">
-                    <button class="btn btn-soft btn-sm" id="s-copy-tags" type="button">📋 해시태그 복사</button>
-                    <button class="btn btn-soft btn-sm" id="s-copy-script" type="button">📋 전체 대본 복사</button>
+              </header>
+              <div class="v2-fields">
+                <div class="v2-field">
+                  <label for="s-name">상품명 <span class="req">*</span></label>
+                  <input class="v2-input" id="s-name" type="text" placeholder="예) 제주 노지 햇감귤 10kg 로얄과">
+                </div>
+                <div class="v2-field">
+                  <label for="s-points">핵심 소구점 · 가격 <span class="req">*</span></label>
+                  <textarea class="v2-textarea" id="s-points" placeholder="예) 11월 28일 수확, 당도 11브릭스 이상 / 10kg 24,900원 (정가 35,900원) / 새벽 수확 후 당일 발송"></textarea>
+                  <span class="v2-help">가격·배송·차별점을 줄바꿈으로 적으면 자막에 그대로 반영됩니다.</span>
+                </div>
+                <div class="v2-grid2">
+                  <div class="v2-field">
+                    <label for="s-cta">마지막 주문 문구</label>
+                    <input class="v2-input" id="s-cta" type="text" placeholder="지금 주문하면 내일 도착">
+                  </div>
+                  <div class="v2-field">
+                    <label for="s-brand">브랜드 표기</label>
+                    <input class="v2-input" id="s-brand" type="text" placeholder="솔찬이네농수산">
+                  </div>
+                </div>
+                <div class="v2-grid2">
+                  <div class="v2-field">
+                    <label>톤앤매너</label>
+                    <div class="v2-tones" id="s-tones">
+                      <label class="v2-tone"><input type="radio" name="s-tone" value="deal" checked><span>⚡ 특가</span></label>
+                      <label class="v2-tone"><input type="radio" name="s-tone" value="vlog"><span>🌿 감성</span></label>
+                      <label class="v2-tone"><input type="radio" name="s-tone" value="review"><span>🔍 리뷰</span></label>
+                    </div>
+                  </div>
+                  <div class="v2-field">
+                    <label for="s-duration">영상 길이</label>
+                    <select class="v2-select" id="s-duration">
+                      <option value="15" selected>15초 (쇼츠·릴스 기본)</option>
+                      <option value="20">20초 (여유 있는 설명)</option>
+                      <option value="30">30초 (스토리형)</option>
+                    </select>
                   </div>
                 </div>
               </div>
-            </div>
-            <div class="action-bar">
-              <button class="btn btn-gold grow" id="s-render" type="button">🎬 영상 렌더링 시작</button>
-              <button class="btn btn-ghost" id="s-download" type="button" disabled>⬇️ .webm 저장</button>
-            </div>
-            <div class="action-note" id="s-render-note">렌더링은 실제 재생 속도로 진행됩니다(15초 영상 ≈ 15초 소요). 화면을 켜 두세요.</div>
+              <div class="v2-drop-actions" style="border-top:0;margin-top:8px;padding-top:0">
+                <button class="v2-btn v2-btn-primary" id="s-gen" type="button">✨ AI 원고 3안 쓰기</button>
+                <span class="v2-mini" id="s-gen-note">한 번 누르면 성격이 다른 원고 3안을 만듭니다. API 키가 없으면 내장 생성기가 대신해요.</span>
+              </div>
+              <div class="err-box" id="s-gen-err" hidden></div>
+
+              <div class="v2-scriptbox" id="s-script-card" hidden style="margin-top:12px">
+                <div class="v2-variants" id="s-variants"></div>
+                <div class="v2-hookbox">
+                  <small>HOOK · 첫 3초</small>
+                  <div class="v2-hook-text" id="s-hook" contenteditable="true" spellcheck="false"></div>
+                </div>
+                <div class="v2-cuts" id="s-cuts"></div>
+                <div class="v2-tags tag-cloud" id="s-tags"></div>
+                <div class="v2-drop-actions" style="border-top:0;padding-top:8px">
+                  <button class="v2-btn v2-btn-sm" id="s-copy-script" type="button">📋 전체 원고 복사</button>
+                  <button class="v2-btn v2-btn-sm" id="s-copy-tags" type="button">📋 해시태그 복사</button>
+                </div>
+              </div>
+            </section>
+
+            <!-- 2. 성우 목소리 -->
+            <section class="v2-card v2-step">
+              <header>
+                <span class="n">2</span>
+                <div>
+                  <b>성우 목소리</b>
+                  <small>10종 보이스 · 0.75x~1.50x 속도 조절 (배경음악은 넣지 않아요)</small>
+                </div>
+              </header>
+              <div class="voice-grid" id="s-voices"></div>
+              <div class="voice-speed" id="s-speed" style="margin-top:12px">
+                <div class="vs-head">
+                  <b>말하기 속도</b>
+                  <span class="vs-val" id="s-speed-val">1.00x</span>
+                  <span class="vs-hint">미리듣기와 영상 나레이션에 똑같이 적용돼요</span>
+                </div>
+                <input type="range" id="s-speed-range" min="0.75" max="1.5" step="0.05" value="1" aria-label="성우 말하기 속도">
+                <div class="vs-scale"><span>0.75x 느리게</span><span>1.0x</span><span>1.5x 빠르게</span></div>
+                <div class="vs-presets" id="s-speed-presets">
+                  <button class="fchip" type="button" data-rate="0.85">느리게</button>
+                  <button class="fchip on" type="button" data-rate="1">보통</button>
+                  <button class="fchip" type="button" data-rate="1.15">빠르게</button>
+                  <button class="fchip" type="button" data-rate="1.3">쇼츠 텐션</button>
+                </div>
+              </div>
+              <div class="voice-foot" style="margin-top:10px">
+                <button class="v2-btn v2-btn-sm" id="s-voice-stop" type="button">■ 미리듣기 정지</button>
+                <label class="switch" id="s-narrate-wrap" for="s-narrate">
+                  <input type="checkbox" id="s-narrate">
+                  <span class="sw-track" aria-hidden="true"></span>
+                  <span class="sw-text">AI 성우 나레이션을 영상에 넣기</span>
+                </label>
+              </div>
+              <div class="v2-note" id="s-narrate-hint" style="margin-top:6px">API 키를 연결하면 선택한 성우의 목소리가 Gemini TTS로 생성되어 영상에 함께 녹음됩니다.</div>
+            </section>
+
+            <!-- 3. 화면 비율 -->
+            <section class="v2-card v2-step">
+              <header>
+                <span class="n">3</span>
+                <div>
+                  <b>화면 비율</b>
+                  <small>쇼츠·릴스는 9:16, 피드·상세는 1:1, 유튜브는 16:9</small>
+                </div>
+              </header>
+              <div class="v2-seg wide" id="s-ratio">
+                <button type="button" data-ratio="9:16" class="on">9:16 · 쇼츠</button>
+                <button type="button" data-ratio="1:1">1:1 · 피드</button>
+                <button type="button" data-ratio="16:9">16:9 · 유튜브</button>
+              </div>
+            </section>
+
+            <!-- 4. 그래픽 -->
+            <section class="v2-card v2-step">
+              <header>
+                <span class="n">4</span>
+                <div>
+                  <b>그래픽 · 자막 스타일</b>
+                  <small>상단 강조 태그 · 굵은 외곽선 타이틀 · 하단 내레이션 (폰트 20종)</small>
+                </div>
+                <span class="tap" id="s-font-status">글꼴 20종</span>
+              </header>
+              <div class="v2-seg wide" id="s-captionstyle" style="margin-bottom:10px">
+                <button type="button" data-style="pro" class="on">프로 외곽선</button>
+                <button type="button" data-style="neon">형광 하이라이트</button>
+                <button type="button" data-style="box">다크 박스</button>
+              </div>
+              <div class="fchips" id="s-font-cats"></div>
+              <div class="font-grid" id="s-fonts"></div>
+            </section>
           </div>
         </div>
 
         <!-- 미리보기 -->
-        <div>
-          <div class="card preview-card">
-            <div class="preview-head">
-              <h3>쇼츠 미리보기</h3>
-              <span class="size" id="s-size-label">720 × 1280</span>
+        <aside class="v2-work-right" id="s-preview-wrap" hidden>
+          <div class="v2-card v2-preview">
+            <div class="v2-preview-head">
+              <b>쇼츠 미리보기</b>
+              <span id="s-size-label">720 × 1280</span>
             </div>
-            <div class="phone-frame" id="s-frame">
-              <div class="phone-empty" id="s-empty">
-                <div class="big">📱</div>
-                <div>대본을 생성하고<br>렌더링을 누르면 여기서 재생됩니다</div>
-              </div>
+            <div class="v2-frame" id="s-frame" data-ratio="9:16">
               <canvas id="s-canvas" width="720" height="1280"></canvas>
               <video id="s-video" playsinline controls></video>
+              <div class="v2-empty" id="s-empty">
+                <div><div class="big">📱</div>원고를 만들고 렌더링을 누르면<br>여기서 바로 재생됩니다</div>
+              </div>
             </div>
-            <div class="render-bar">
-              <div class="progress"><i id="s-progress"></i></div>
-              <div class="render-meta"><span id="s-meta">대기 중</span><span id="s-pct">0%</span></div>
+            <div class="v2-progress" id="s-progress-wrap">
+              <div class="bar"><i id="s-progress"></i></div>
+              <div class="meta"><span id="s-meta">대기 중</span><span id="s-pct">0%</span></div>
             </div>
-            <div class="action-bar">
-              <button class="btn btn-ghost btn-sm grow" id="s-preview-play" type="button" disabled>▶︎ 미리보기 재생</button>
-              <button class="btn btn-ghost btn-sm" id="s-copy-hook" type="button">훅 문구 복사</button>
+            <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">
+              <button class="v2-btn v2-btn-sm" id="s-preview-play" type="button" disabled style="flex:1 1 auto">▶ 미리보기 재생</button>
+              <button class="v2-btn v2-btn-sm" id="s-copy-hook" type="button">훅 복사</button>
             </div>
-            <div class="callout blue" style="margin-top:14px">
-              저장된 <b>.webm</b> 은 유튜브 쇼츠에 바로 올릴 수 있습니다. 인스타 릴스·틱톡은 MP4 업로드를 권장하므로,
-              필요하면 폰 갤러리·편집 앱에서 MP4로 저장해 올리세요. 자막과 컷 순서는 대본 카드에서 고친 뒤 다시 렌더링하세요.
+            <div class="v2-drop-actions" style="border-top:1px solid #f2f3f7;margin-top:10px">
+              <button class="v2-btn v2-btn-primary" id="s-render" type="button" style="flex:1 1 auto">🎬 쇼츠 영상 생성</button>
+              <button class="v2-btn" id="s-download" type="button" disabled>⬇ .webm</button>
             </div>
+            <div class="v2-note" id="s-render-note" style="margin-top:6px">렌더링은 실제 재생 속도로 진행됩니다(15초 영상 ≈ 15초). 화면을 켜 두세요.</div>
           </div>
-        </div>
+        </aside>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- ================= 패널 2 : 상세페이지 ================= -->
-  <section class="panel" id="panel-detail" role="tabpanel" aria-labelledby="tab-detail">
+    <!-- ============================================================
+         탭 2 : 상세페이지로 만들기
+         ============================================================ -->
+<section class="v2-panel" id="panel-detail" role="tabpanel" aria-labelledby="detail-tab-none">
     <div class="wrap">
       <div class="prompt-note panel-note" id="d-prompt-note" hidden></div>
       <div class="studio-grid">
@@ -518,103 +395,168 @@
     </div>
   </section>
 
-  <!-- ================= 패널 3 : 가이드 ================= -->
-  <section class="panel" id="panel-guide" role="tabpanel" aria-labelledby="tab-guide">
-    <div class="wrap">
-      <div class="guide-grid">
+    <!-- ============================================================
+         탭 3 : 컷·자막 자동 편집
+         ============================================================ -->
+    <section class="v2-panel" id="panel-cut" role="tabpanel">
+      <div class="v2-cut-layout">
         <div>
-          <div class="card">
-            <div class="card-head"><span class="step">?</span><h2>3분 사용법</h2></div>
-            <div class="steps">
-              <div class="step-item"><div class="b">1</div><div>
-                <h4>내 Gemini API 키 연결</h4>
-                <p>구글 AI 스튜디오에서 무료로 발급받아 붙여넣으면 끝입니다. 키는 내 브라우저에만 저장되고, 대표님 서버로 전송되지 않습니다.</p>
-              </div></div>
-              <div class="step-item"><div class="b">2</div><div>
-                <h4>사진 + 소구점 입력</h4>
-                <p>상품 사진 2~6장과 가격·차별점을 넣고 [AI 대본 생성]을 누릅니다. 성격이 다른 대본 3안(후킹·공감·특가)이 나오고, 하나를 고르면 컷 자막·해시태그 8개가 바로 적용됩니다.</p>
-              </div></div>
-              <div class="step-item"><div class="b">3</div><div>
-                <h4>영상 렌더링 · 상세페이지 저장</h4>
-                <p>렌더링을 누르면 브라우저가 영상을 녹화합니다. 쇼츠는 .webm으로, 상세페이지는 860px PNG(또는 JPG)·HTML로 저장합니다.</p>
-              </div></div>
+          <div class="v2-card">
+            <div class="v2-cz" id="c-drop" role="button" tabindex="0">
+              <div style="font-size:26px">✂️</div>
+              <b>편집할 영상을 넣으세요</b>
+              <p>mp4 · mov · webm · 무음 구간을 찾아 말하는 부분만 남기고, 자막까지 자동으로 붙여요</p>
+              <input id="c-file" type="file" accept="video/mp4,video/quicktime,video/webm,video/*" hidden>
             </div>
-          </div>
+            <div class="v2-mini" id="c-fname" style="margin-top:8px"></div>
+            <div class="v2-mini" id="c-fmeta"></div>
 
-          <div class="card">
-            <div class="card-head"><span class="step">🔑</span><h2>1분 API 키 발급</h2></div>
-            <div class="k-steps">
-              <div class="k-step"><div class="kn">1</div><div>
-                <b>Google AI Studio 접속</b>
-                <p>아래 주소를 열고 내 구글 계정으로 로그인합니다(무료).</p>
-                <div class="k-link">https://aistudio.google.com/apikey <button class="btn btn-ghost btn-sm" type="button" data-copy-text="https://aistudio.google.com/apikey" style="margin-left:auto">복사</button></div>
-              </div></div>
-              <div class="k-step"><div class="kn">2</div><div>
-                <b>“Create API key” 클릭</b>
-                <p>프로젝트를 고르고 키를 만들면 <b>AIza…</b>로 시작하는 문자열이 나옵니다.</p>
-              </div></div>
-              <div class="k-step"><div class="kn">3</div><div>
-                <b>복사해서 아래에 붙여넣기</b>
-                <p>이 스튜디오의 [🔑 API 키] 버튼에 넣고 [연결 테스트]로 확인하세요.</p>
-              </div></div>
-            </div>
-            <div class="tip-box">
-              무료 등급(Free tier)만으로도 하루 수십 번 생성이 가능합니다.
-              키는 <b>이 브라우저(localStorage)에만</b> 저장되며, 공용 PC에서는 사용 후 삭제하세요.
-            </div>
-            <div class="action-bar">
-              <button class="btn btn-ghost" type="button" data-open-guide>📘 자세한 발급 가이드</button>
-              <button class="btn btn-ghost" type="button" data-open-key>🔑 내 키 설정</button>
+            <div id="c-stage" hidden style="margin-top:12px">
+              <div class="v2-subrow" style="margin-bottom:6px">
+                <b style="font-size:12.5px;color:#111827">컷 타임라인</b>
+                <span id="c-timeinfo" style="margin-left:auto"></span>
+              </div>
+              <canvas class="v2-wave" id="c-wave"></canvas>
+              <div class="v2-timeline" id="c-timeline"></div>
+
+              <div class="v2-subrow" style="margin-top:10px">
+                <span>무음 판정</span>
+                <select class="v2-select" id="c-sens" style="width:auto;height:32px;padding:4px 28px 4px 10px;font-size:12px">
+                  <option value="0.05">민감 (숨소리도 살림)</option>
+                  <option value="0.09" selected>보통</option>
+                  <option value="0.16">둔감 (강한 소리만)</option>
+                </select>
+                <span style="margin-left:8px">앞뒤 여유</span>
+                <input class="v2-range" id="c-pad" type="range" min="0" max="0.3" step="0.02" value="0.08" aria-label="컷 앞뒤 여유">
+                <span id="c-padval">0.08초</span>
+                <button class="v2-btn v2-btn-sm" id="c-apply" type="button">컷 다시 계산</button>
+              </div>
+
+              <div class="v2-subrow" style="margin-top:10px">
+                <span>화면 비율</span>
+                <div class="v2-seg" id="c-ratio">
+                  <button type="button" data-ratio="9:16" class="on">9:16</button>
+                  <button type="button" data-ratio="1:1">1:1</button>
+                  <button type="button" data-ratio="16:9">16:9</button>
+                </div>
+              </div>
+
+              <div class="v2-field" style="margin-top:12px">
+                <label for="c-script">자막으로 쓸 대본 <span class="v2-mini">한 줄 = 한 컷 자막</span></label>
+                <textarea class="v2-textarea" id="c-script" placeholder="예)&#10;횟집 안 가고 집에서 회 떠요&#10;이거 하나면 3분이면 끝&#10;오늘 24,900원"></textarea>
+                <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
+                  <button class="v2-btn v2-btn-sm" id="c-pull" type="button">🎬 쇼츠 원고 가져오기</button>
+                  <span class="v2-mini">대본을 넣으면 말하는 구간에 자막 타이밍이 자동으로 붙어요.</span>
+                </div>
+              </div>
+
+              <div style="display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap">
+                <b style="font-size:12.5px">컷 목록 <span class="v2-mini" id="c-cutcount"></span></b>
+                <span style="margin-left:auto"></span>
+                <button class="v2-btn v2-btn-sm" id="c-play" type="button">▶ 컷 미리보기</button>
+              </div>
+              <div class="v2-cutlist" id="c-cutlist"></div>
             </div>
           </div>
         </div>
 
-        <div>
-          <div class="card">
-            <div class="card-head"><span class="step">🎟️</span><h2>와디즈 서포터 이용권</h2></div>
-            <table class="price-table">
-              <thead><tr><th>구분</th><th>제공</th><th>비고</th></tr></thead>
-              <tbody>
-                <tr class="hl"><td><b>와디즈 VIP</b></td><td>평생 이용 · 모든 기능 무제한</td><td><code>WADIZ-2027-VIP</code></td></tr>
-                <tr><td><b>얼리버드</b></td><td>1년 이용 · 모든 기능</td><td><code>WADIZ-2027-EARLY</code></td></tr>
-                <tr><td><b>스탠다드</b></td><td>1년 이용 · 모든 기능</td><td><code>WADIZ-2027-STD</code></td></tr>
-                <tr><td>무료 체험</td><td>1회 생성 · 워터마크 없음</td><td>이용권 없이 가능</td></tr>
-                <tr><td>데모</td><td>샘플 데이터 무제한 둘러보기</td><td>결과물에 DEMO 표시</td></tr>
-              </tbody>
-            </table>
-            <div class="callout" style="margin-top:14px">
-              서포터에게는 <b>1인 1코드</b>가 발급됩니다. 코드는 대표님(운영자)만 발급할 수 있고,
-              코드 하나로 한 기기에서 계속 사용할 수 있습니다.
+        <aside>
+          <div class="v2-card v2-preview">
+            <div class="v2-preview-head"><b>편집 미리보기</b><span id="c-size">720 × 1280</span></div>
+            <div class="v2-frame" id="c-frame" data-ratio="9:16">
+              <canvas id="c-canvas" width="720" height="1280"></canvas>
+              <div class="v2-empty" id="c-empty"><div><div class="big">✂️</div>영상을 넣으면<br>컷과 자막이 여기에 보여요</div></div>
             </div>
-            <div class="action-bar">
-              <button class="btn btn-primary" type="button" data-open-license>🎟️ 이용권 코드 등록</button>
+            <div id="c-exportwrap" hidden style="margin-top:10px">
+              <div class="v2-progress">
+                <div class="bar"><i id="c-exportbar"></i></div>
+                <div class="meta"><span>내보내는 중…</span><span id="c-exportpct">0%</span></div>
+              </div>
             </div>
+            <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">
+              <button class="v2-btn v2-btn-primary" id="c-export" type="button" style="flex:1 1 auto">⬇ 컷 영상 내보내기</button>
+              <button class="v2-btn" id="c-download" type="button">⬇ .webm</button>
+            </div>
+            <video id="c-preview" playsinline controls hidden style="width:100%;margin-top:10px;border-radius:12px;background:#000"></video>
+            <div class="v2-note" style="margin-top:8px">Voices·자막은 말하는 구간에 순서대로 배분됩니다. 내보내기는 재생과 동시에 녹화되어 실제 길이만큼 걸려요.</div>
           </div>
+        </aside>
+      </div>
+    </section>
 
-          <div class="card faq">
-            <div class="card-head"><span class="step">Q</span><h2>자주 묻는 질문</h2></div>
-            <details open><summary>사진이 서버로 올라가나요?</summary>
-              <p>아니요. 모든 처리는 접속한 브라우저 안에서 이뤄집니다. 사진은 영상·이미지로 그려질 뿐 외부로 전송되지 않고, AI에는 상품명·소구점 텍스트만 전달됩니다.</p></details>
-            <details><summary>API 키는 어디에 저장되나요?</summary>
-              <p>이 브라우저의 localStorage에만 저장됩니다. 브라우저 데이터를 지우면 함께 사라지며, 그때는 다시 붙여넣으면 됩니다.</p></details>
-            <details><summary>영상에 음악·나레이션도 넣을 수 있나요?</summary>
-              <p>v1.5부터는 <b>배경음악 없이 AI 성우 나레이션</b>에 집중합니다. API 키를 연결하면 선택한 성우(10종)의 목소리가 Gemini TTS로 생성되어 영상 파일에 함께 녹음됩니다. 키가 없어도 [▶]로 성우별 오프라인 샘플을 들어볼 수 있습니다.</p></details>
-            <details><summary>성우 10종이 정말 다르게 들리나요?</summary>
-              <p>네. Gemini TTS의 실제 보이스 10종(Kore·Puck·Charon·Fenrir·Orus·Aoede·Leda·Iapetus·Algenib·Achernar)을 성우마다 1:1로 배정하고, 성우마다 다른 연기 지시문(아동·20대·중년·다큐 등)을 보넵니다. 기기에 한국어 목소리가 하나뿐인 안드로이드·삼성 인터넷에서도 키 없이 10종을 구분해 들을 수 있도록 미리 생성한 샘플을 함께 담았습니다.</p></details>
-            <details><summary>대본 생성이 오류로 멈출 때는?</summary>
-              <p>화면 아래 오류 상자에 <b>HTTP 상태코드·모델명·시도 경로·구글 원문 메시지</b>가 그대로 표시됩니다. [📋 오류 내용 복사]로 복사해 보내주시면 바로 원인을 찾습니다.</p></details>
-            <details><summary>상세페이지를 그대로 스마트스토어에 올릴 수 있나요?</summary>
-              <p>PNG(또는 용량이 크면 JPG) 통이미지를 상세 설명에 업로드하면 됩니다. HTML 복사본은 자사몰·블로그·쿠팡 HTML 편집이 되는 곳에 붙여넣어 쓰세요.</p></details>
-            <details><summary>이용권 코드가 등록되지 않아요</summary>
-              <p>코드는 대소문자 구분 없이 입력해도 됩니다. 그래도 안 되면 <code>WADIZ-2027-</code> 뒤 3자리(VIP/STD/EARLY)를 확인하거나, 운영자에게 새 코드를 요청하세요.</p></details>
-          </div>
+    <!-- ============================================================
+         내 프로젝트
+         ============================================================ -->
+    <section class="v2-projects" id="proj-section">
+      <div class="v2-proj-head">
+        <h2>내 프로젝트</h2>
+        <div class="v2-proj-tools">
+          <span class="storage" id="proj-storage">남은 저장 공간 계산 중…</span>
+          <button class="v2-btn v2-btn-sm" id="proj-empty-trash" type="button" disabled>휴지통 비우기 (0개 · 0MB)</button>
         </div>
       </div>
-    </div>
-  </section>
+      <div class="v2-proj-grid" id="proj-grid"></div>
+      <div class="v2-proj-empty" id="proj-empty">아직 만든 프로젝트가 없어요. 위에서 영상·사진을 넣고 첫 쇼츠를 만들어 보세요.</div>
+    </section>
 
-  <!-- ================= 패널 4 : 프롬프트북 · 30일 미션 ================= -->
-  <section class="panel" id="panel-prompt" role="tabpanel" aria-labelledby="tab-prompt">
+  </div>
+</main>
+
+<!-- 쇼츠 탭 하단 도크 -->
+<div class="v2-dock" id="s-dock" aria-label="쇼츠 생성과 다운로드">
+  <div class="v2-dock-in">
+    <div class="v2-dock-status">
+      <div class="v2-dock-line">
+        <span class="tag" id="s-dock-tag">준비</span>
+        <span class="meta" id="s-dock-meta" aria-live="polite">원고를 만든 뒤 [🎬 쇼츠 영상 생성]을 누르면 진행률이 여기 표시됩니다</span>
+        <span class="pct" id="s-dock-pct">0%</span>
+      </div>
+      <div class="bar" id="s-dock-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="s-dock-progress"></i></div>
+    </div>
+    <div class="v2-dock-actions">
+      <button class="v2-dock-btn render" id="s-dock-render" type="button">
+        <span id="s-dock-render-ico">🎬</span><span id="s-dock-render-label">쇼츠 영상 생성</span>
+        <span id="s-dock-render-pct" hidden>0%</span>
+      </button>
+      <button class="v2-dock-btn" id="s-dock-download" type="button" disabled>⬇ 즉시 다운로드</button>
+    </div>
+  </div>
+</div>
+
+<footer class="v2-foot">
+  <b>원철프로그램연구소</b> · 셀러부스트 AI <b>v2.0</b> · 와디즈 서포터 에디션<br>
+  사진·영상은 브라우저(또는 내 PC) 안에서만 처리되며 서버에 저장되지 않습니다.
+</footer>
+
+<!-- ================= 프로젝트 시트 ================= -->
+<div class="v2-sheet" id="proj-sheet" role="dialog" aria-modal="true" aria-label="프로젝트 작업">
+  <div class="v2-sheet-bd" id="ps-close"></div>
+  <div class="v2-sheet-box">
+    <h3 id="ps-title">프로젝트</h3>
+    <p id="ps-meta"></p>
+    <div class="v2-sheet-actions">
+      <button class="v2-btn v2-btn-primary v2-btn-full" id="ps-open" type="button">다시 열기 · 재편집</button>
+      <button class="v2-btn v2-btn-full" id="ps-download" type="button">파일 다운로드</button>
+      <button class="v2-btn v2-btn-full" id="ps-trash" type="button">휴지통으로 이동</button>
+      <button class="v2-btn v2-btn-full" id="ps-cancel" type="button" onclick="document.getElementById('proj-sheet').classList.remove('open')">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 모달 : 프롬프트북 · 30일 미션 ================= -->
+<div class="modal-root" id="m-promptbook" aria-hidden="true">
+  <div class="modal-backdrop" data-close-modal></div>
+  <div class="modal" role="dialog" aria-modal="true" aria-label="프롬프트북과 30일 미션">
+    <div class="modal-head">
+      <div class="ico">📚</div>
+      <div>
+        <h3>프롬프트북 · 30일 미션</h3>
+        <p>업종별 복붙 프롬프트 54개와 첫 30일 실행 미션</p>
+      </div>
+      <button class="modal-close" type="button" data-close-modal aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-body" style="padding-top:0">
+<section id="panel-prompt">
     <div class="wrap">
 
       <div class="pb-hero">
@@ -672,47 +614,71 @@
 
     </div>
   </section>
-
-  <!-- ================= 하단 생성·다운로드 도크 (v1.5.1) — 쇼츠 탭에서만 표시 ================= -->
-  <section class="shorts-dock" id="s-dock" aria-label="쇼츠 영상 생성과 다운로드">
-    <div class="wrap dock-in">
-      <div class="dock-status">
-        <div class="dock-line">
-          <span class="dock-tag" id="s-dock-tag">준비</span>
-          <span class="dock-meta" id="s-dock-meta" aria-live="polite">대본을 만든 뒤 [🎬 쇼츠 영상 생성하기]를 누르면 진행률이 여기 표시됩니다</span>
-          <span class="dock-pct" id="s-dock-pct">0%</span>
-        </div>
-        <div class="dock-bar" role="progressbar" aria-label="쇼츠 렌더링 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="s-dock-bar"><i id="s-dock-progress"></i></div>
-      </div>
-      <div class="dock-actions">
-        <button class="btn dock-btn dock-btn-render" id="s-dock-render" type="button">
-          <span class="dk-ico" id="s-dock-render-ico" aria-hidden="true">🎬</span>
-          <span class="dk-label" id="s-dock-render-label">쇼츠 영상 생성하기</span>
-          <span class="dk-chip" id="s-dock-render-pct" hidden>0%</span>
-        </button>
-        <button class="btn dock-btn dock-btn-download" id="s-dock-download" type="button" disabled>
-          <span class="dk-ico" aria-hidden="true">⬇</span>
-          <span class="dk-label" id="s-dock-download-label">완성 영상 다운로드</span>
-        </button>
-      </div>
-    </div>
-  </section>
-</main>
-
-<footer class="site-foot">
-  <div class="wrap foot-in">
-    <div class="foot-brand">
-      <span class="brand-mark" aria-hidden="true" style="width:30px;height:30px;border-radius:9px">
-        <svg viewBox="11.5 12 41 43" fill="none" style="width:19px;height:19px"><rect x="15" y="24.5" width="34" height="26.5" rx="8" stroke="#fff" stroke-width="4.6"/><path d="M24.5 25v-2.6a7.5 7.5 0 0 1 15 0V25" stroke="#fff" stroke-width="4.6" stroke-linecap="round"/><path d="M28.8 33.4 37.4 38 28.8 42.6Z" fill="#f2c66f"/></svg>
-      </span>
-      셀러부스트 AI
-    </div>
-    <div class="foot-meta">
-      <b>원철프로그램연구소</b> · 셀러부스트 AI <b class="ver-badge">v1.5.1</b> · 와디즈 서포터 에디션<br>
-      사진은 브라우저에서만 처리되며 서버에 저장되지 않습니다. · 문의: 원철프로그램연구소
     </div>
   </div>
-</footer>
+</div>
+
+<!-- ================= 모달 : 설정 (API 키 · 이용권) ================= -->
+<div class="modal-root" id="m-key" aria-hidden="true">
+  <div class="modal-backdrop" data-close-modal></div>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="key-title">
+    <div class="modal-head">
+      <div class="ico">⚙️</div>
+      <div>
+        <h3 id="key-title">설정</h3>
+        <p>Gemini API 키 · 이용권 · 저장 공간</p>
+      </div>
+      <button class="modal-close" type="button" data-close-modal aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="v2-set-sec">
+        <h4>🔑 Gemini API 키</h4>
+        <p>내 키로 호출합니다(서버비 0원). 키는 이 브라우저에만 저장되고, 없으면 샘플 생성기로 동작해요.</p>
+        <div class="field">
+          <input class="input" id="key-input" type="password" placeholder="AIza..." autocomplete="off" spellcheck="false">
+          <div class="help">키가 없다면 <a href="#" data-open-guide>1분 발급 가이드</a>를 보세요.</div>
+        </div>
+        <div class="field">
+          <label for="key-model">AI 모델</label>
+          <select class="select" id="key-model">
+            <option value="auto" selected>자동 선택 (권장 · 지금 쓸 수 있는 모델)</option>
+            <option value="gemini-2.5-flash">Gemini 2.5 Flash (품질·속도 균형)</option>
+            <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite (가장 빠름)</option>
+            <option value="gemini-2.0-flash">Gemini 2.0 Flash (안정적)</option>
+            <option value="gemini-2.5-pro">Gemini 2.5 Pro (가장 똑똑·느림)</option>
+          </select>
+        </div>
+        <div class="msg" id="key-msg"></div>
+        <div class="action-bar">
+          <button class="btn btn-primary grow" id="key-save" type="button">저장</button>
+          <button class="btn btn-ghost" id="key-test" type="button">연결 테스트</button>
+          <button class="btn btn-ghost" id="key-clear" type="button">삭제</button>
+        </div>
+      </div>
+
+      <div class="v2-set-sec">
+        <h4>🎟️ 이용권</h4>
+        <p>와디즈 서포터는 1인 1코드로 등록합니다. <code>WADIZ-2027-VIP</code> · <code>WADIZ-2027-EARLY</code> · <code>SB-XXXXXXXX-X</code></p>
+        <div class="v2-set-row">
+          <button class="btn btn-primary" id="set-license" type="button">이용권 등록 / 상태 보기</button>
+        </div>
+      </div>
+
+      <div class="v2-set-sec">
+        <h4>💾 저장 공간 <span class="v2-badge on" id="set-desktop-badge" hidden style="height:22px;font-size:10.5px;padding:0 8px"><i></i>PC 설치형</span></h4>
+        <p id="set-storage">계산 중…</p>
+        <div class="v2-set-row">
+          <button class="btn btn-ghost btn-sm" id="set-open-folder" type="button">PC 프로젝트 폴더 열기</button>
+          <a class="btn btn-ghost btn-sm" href="https://github.com/uuyt556-ux/seller-studio/releases" target="_blank" rel="noopener">윈도우 설치형 내려받기</a>
+        </div>
+      </div>
+
+      <div class="modal-note">
+        사진·영상은 외부로 전송되지 않습니다. AI 호출에는 상품명·소구점 텍스트만 쓰입니다.
+      </div>
+    </div>
+  </div>
+</div>
 
 <!-- ================= 모달 : 이용권 ================= -->
 <div class="modal-root" id="m-license" aria-hidden="true">
@@ -721,8 +687,8 @@
     <div class="modal-head">
       <div class="ico">🎟️</div>
       <div>
-        <h3 id="lic-title">셀러부스트 AI 시작하기</h3>
-        <p>이용권을 등록하거나, 체험·데모로 바로 둘러보세요.</p>
+        <h3 id="lic-title">이용권 등록</h3>
+        <p>이용권을 등록하거나, 체험·데모로 둘러보세요.</p>
       </div>
       <button class="modal-close" type="button" data-close-modal aria-label="닫기">✕</button>
     </div>
@@ -758,58 +724,12 @@
         </div>
       </div>
 
-      <div class="modal-note">
-        체험은 기기당 1회 제공됩니다. 등록된 이용권은 이 브라우저에 저장되며,
-        브라우저 데이터를 삭제하면 다시 등록해야 합니다.
-      </div>
+      <div class="modal-note">체험은 기기당 1회 제공됩니다. 등록된 이용권은 이 브라우저(또는 PC)에 저장됩니다.</div>
     </div>
   </div>
 </div>
 
-<!-- ================= 모달 : API 키 ================= -->
-<div class="modal-root" id="m-key" aria-hidden="true">
-  <div class="modal-backdrop" data-close-modal></div>
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="key-title">
-    <div class="modal-head">
-      <div class="ico">🔑</div>
-      <div>
-        <h3 id="key-title">Gemini API 키 설정</h3>
-        <p>내 키로 호출합니다. 서버비 0원 · 키는 브라우저에만 저장됩니다.</p>
-      </div>
-      <button class="modal-close" type="button" data-close-modal aria-label="닫기">✕</button>
-    </div>
-    <div class="modal-body">
-      <div class="field">
-        <label for="key-input">API 키</label>
-        <input class="input" id="key-input" type="password" placeholder="AIza..." autocomplete="off" spellcheck="false">
-        <div class="help">키가 없다면 <a href="#" data-open-guide>1분 발급 가이드</a>를 보세요. 없이도 샘플 대본으로 체험할 수 있습니다.</div>
-      </div>
-      <div class="field">
-        <label for="key-model">AI 모델</label>
-        <select class="select" id="key-model">
-          <option value="auto" selected>자동 선택 (권장 · 지금 쓸 수 있는 모델을 찾아 씁니다)</option>
-          <option value="gemini-2.5-flash">Gemini 2.5 Flash (품질·속도 균형)</option>
-          <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite (가장 빠름·한도 넉넉)</option>
-          <option value="gemini-2.0-flash">Gemini 2.0 Flash (안정적)</option>
-          <option value="gemini-2.5-pro">Gemini 2.5 Pro (가장 똑똑·느림)</option>
-        </select>
-        <div class="help">자동 선택은 내 키로 호출 가능한 모델을 찾아 가장 적합한 것을 씁니다. 한도가 막힌 모델은 자동으로 건너뜁니다.</div>
-      </div>
-      <div class="msg" id="key-msg"></div>
-      <div class="action-bar">
-        <button class="btn btn-primary grow" id="key-save" type="button">저장</button>
-        <button class="btn btn-ghost" id="key-test" type="button">연결 테스트</button>
-        <button class="btn btn-ghost" id="key-clear" type="button">삭제</button>
-      </div>
-      <div class="modal-note">
-        이 키는 <b>generativelanguage.googleapis.com</b> 호출에만 쓰입니다. 원철프로그램연구소를 포함한
-        어떤 서버에도 저장되지 않으며, 페이지 소스를 열어도 localStorage 외에는 키가 남지 않습니다.
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- ================= 모달 : 발급 가이드 ================= -->
+<!-- ================= 모달 : API 키 발급 가이드 ================= -->
 <div class="modal-root" id="m-guide" aria-hidden="true">
   <div class="modal-backdrop" data-close-modal></div>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="guide-title">
@@ -830,17 +750,14 @@
         </div></div>
         <div class="k-step"><div class="kn">2</div><div>
           <b>“Create API key” 선택</b>
-          <p>기존 프로젝트를 쓰거나 새 프로젝트를 만듭니다. 약관 동의 후 발급됩니다.</p>
+          <p>기존 프로젝트를 쓰거나 새 프로젝트를 만듭니다.</p>
         </div></div>
         <div class="k-step"><div class="kn">3</div><div>
-          <b>키 복사 → 이 스튜디오에 붙여넣기</b>
-          <p><b>AIza…</b>로 시작하는 문자열을 복사해 [🔑 API 키] 창에 넣고 [연결 테스트]를 누르세요.</p>
+          <b>키 복사 → 설정(⚙️)에 붙여넣기</b>
+          <p><b>AIza…</b>로 시작하는 문자열을 넣고 [연결 테스트]를 누르세요.</p>
         </div></div>
       </div>
-      <div class="tip-box">
-        ⚠️ 키를 남에게 보내지 마세요. 키가 새면 AI 스튜디오에서 <b>Delete(삭제)</b> 후 새로 만들면 됩니다.<br>
-        무료 등급은 모델·지역에 따라 분당 요청 수 제한이 있습니다. 잠시 후 다시 시도하면 대부분 해결됩니다.
-      </div>
+      <div class="tip-box">⚠️ 키를 남에게 보내지 마세요. 키가 새면 AI 스튜디오에서 삭제 후 새로 만들면 됩니다.</div>
       <div class="action-bar">
         <button class="btn btn-primary grow" type="button" data-open-key>키 입력하러 가기</button>
         <button class="btn btn-ghost" type="button" data-close-modal>닫기</button>
@@ -851,14 +768,16 @@
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
-<script src="core.js?v=1.5.1" defer></script>
-<script src="fonts.js?v=1.5.1" defer></script>
-<script src="audio.js?v=1.5.1" defer></script>
-<script src="media.js?v=1.5.1" defer></script>
-<script src="sample.js?v=1.5.1" defer></script>
-<script src="gemini.js?v=1.5.1" defer></script>
-<script src="shorts.js?v=1.5.1" defer></script>
-<script src="detail.js?v=1.5.1" defer></script>
-<script src="promptbook.js?v=1.5.1" defer></script>
+<script src="core.js?v=2.0.0" defer></script>
+<script src="fonts.js?v=2.0.0" defer></script>
+<script src="audio.js?v=2.0.0" defer></script>
+<script src="media.js?v=2.0.0" defer></script>
+<script src="sample.js?v=2.0.0" defer></script>
+<script src="gemini.js?v=2.0.0" defer></script>
+<script src="shorts.js?v=2.0.0" defer></script>
+<script src="detail.js?v=2.0.0" defer></script>
+<script src="promptbook.js?v=2.0.0" defer></script>
+<script src="cut.js?v=2.0.0" defer></script>
+<script src="app.v2.js?v=2.0.0" defer></script>
 </body>
 </html>

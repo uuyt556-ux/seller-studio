@@ -7,7 +7,7 @@
 
   const SB = window.SB = window.SB || {};
   SB.errors = [];
-  SB.version = '1.5.0';
+  SB.version = '2.0.0';
 
   /* ---------- 오류 수집 (콘솔 0건 검증용) ---------- */
   window.addEventListener('error', function (e) {
@@ -155,24 +155,24 @@
       const keyText = document.getElementById('chip-key-text');
       if (!licChip || !licText) return;
 
-      licChip.className = 'chip';
+      licChip.className = 'v2-badge';
       if (lic && !lic.expired) {
         licChip.classList.add('on');
-        const until = lic.expiresAt ? new Date(lic.expiresAt).toLocaleDateString('ko-KR') : '평생';
-        licText.textContent = (lic.tier === 'VIP' ? 'VIP 이용권' : '이용권') + ' · ' + until;
+        const days = lic.expiresAt ? Math.max(0, Math.ceil((lic.expiresAt - Date.now()) / 86400000)) : 0;
+        licText.textContent = lic.tier === 'VIP' ? '정품 · 평생' : '정품 · ' + days + '일 남음';
       } else if (access.isDemo()) {
         licChip.classList.add('demo');
         licText.textContent = '데모 모드';
       } else if (trial.left() > 0) {
         licChip.classList.add('warn');
-        licText.textContent = '무료 체험 1회';
+        licText.textContent = '무료체험 1회';
       } else {
         licText.textContent = '이용권 필요';
       }
 
       if (keyChip && keyText) {
         const has = !!SB.api.getKey();
-        keyChip.className = 'chip' + (has ? ' on' : ' warn');
+        keyChip.className = 'v2-badge' + (has ? ' on' : ' warn');
         keyText.textContent = has ? 'API 연결됨' : 'API 키 미등록';
       }
       document.body.classList.toggle('is-demo', access.isDemo() && !(lic && !lic.expired));
@@ -468,17 +468,9 @@
     bindKeyModal();
     access.renderChips();
 
-    // 첫 방문 안내 (딥링크 demo=1 이 아니면 잠시 뒤 살짝 안내 · 인트로 스플래시가 끝난 다음)
-    if (!params || params.get('demo') !== '1') {
-      const seen = store.get('sb.seen', '0') === '1';
-      if (!seen) {
-        store.set('sb.seen', '1');
-        const askLicense = () => setTimeout(() => {
-          if (!document.querySelector('.modal-root.open') && !license.get()) openLicense();
-        }, 1300);
-        if (window.SBIntro && typeof window.SBIntro.whenDone === 'function') window.SBIntro.whenDone(askLicense);
-        else askLicense();
-      }
+    /* v2.0: 첫 진입에 이용권 모달을 자동으로 띄우지 않는다 — 헤더 배지로 안내만 한다. */
+    if (params && (params.get('license') === '1' || params.get('trial') === '1') && !license.get()) {
+      setTimeout(openLicense, 500);
     }
   }
 

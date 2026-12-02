@@ -255,6 +255,16 @@
         : 'API 키가 없어 내장 샘플 생성기로 만들었습니다. 키를 등록하면 카피가 더 정교해집니다.';
       SB.toast('상세페이지가 완성됐습니다.', 'ok');
       document.getElementById('d-seo-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      /* v2.0: 내 프로젝트 보관함에 남긴다 */
+      try {
+        document.dispatchEvent(new CustomEvent('sb:detail-done', {
+          detail: {
+            title: input.name || '상세페이지',
+            thumb: (D.photos && D.photos[0] && D.photos[0].dataUrl) || '',
+            state: { input: input, data: data, font: D.font }
+          }
+        }));
+      } catch (e) {}
     } catch (e) {
       note.textContent = '생성 실패 — 원인을 아래에 그대로 표시했습니다(상태코드·구글 메시지·시도 모델).';
       if (SB.showAiError) SB.showAiError('d-gen-err', e, '상세페이지 생성 실패');
@@ -929,6 +939,29 @@
     fillSample: fillSample,
     generate: generate,
     onShow: function () { setTimeout(fitPreview, 60); },
+    downloadPng: function () { downloadImage('png'); },
+    /* v2.0 : 내 프로젝트에서 다시 열기 */
+    loadProject: function (p) {
+      if (!p) return;
+      const st = p.state || {};
+      const inp = st.input || {};
+      const set = function (id, v) { const el = document.getElementById(id); if (el && v != null) el.value = v; };
+      set('d-name', inp.name); set('d-price', inp.price); set('d-origin', inp.origin);
+      set('d-target', inp.target); set('d-features', inp.features); set('d-category', inp.category);
+      set('d-brand', inp.brand); set('d-channel', inp.channel); set('d-font', inp.font || p.state && p.state.font);
+      if (p.thumb) {
+        const img = new Image();
+        img.src = p.thumb;
+        D.photos = [{ name: 'project', dataUrl: p.thumb, img: img }];
+      }
+      if (st.data) {
+        D.data = st.data;
+        D.input = inp;
+        try { renderSEO(); renderPreview(); } catch (e) {}
+      }
+      setTimeout(fitPreview, 80);
+      SB.toast('저장한 상세페이지를 열였습니다.', 'ok');
+    },
     get data() { return D.data; }
   };
 
