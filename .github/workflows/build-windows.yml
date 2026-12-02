@@ -1,0 +1,70 @@
+name: build-windows
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'desktop/**'
+      - '.github/workflows/build-windows.yml'
+      - 'index.html'
+      - '*.js'
+      - '*.css'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Stage web app into desktop/web
+        shell: bash
+        run: |
+          mkdir -p desktop/web
+          cp -f index.html style.css v2.css favicon.svg desktop/web/ || true
+          cp -f *.js desktop/web/ || true
+          cp -f photo1.jpg photo2.jpg photo3.jpg desktop/web/ 2>/dev/null || true
+          cp -f v0*.mp3 v1*.mp3 desktop/web/ 2>/dev/null || true
+          ls -la desktop/web | head -40
+
+      - name: Install dependencies
+        working-directory: desktop
+        run: npm install --no-audit --no-fund
+
+      - name: Build Windows installer + portable
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npx electron-builder --win nsis portable --publish never
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: SellerBoostAI-windows
+          path: desktop/dist/*.exe
+          if-no-files-found: error
+
+      - name: Publish GitHub Release (v2.0.0)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v2.0.0
+          name: 셀러부스트 AI v2.0 — 윈도우 설치형
+          body: |
+            셀러부스트 AI v2.0 DropCut 스타일 개편 · PC 설치형 빌드입니다.
+
+            - `SellerBoostAI-Setup-2.0.0.exe` : 윈도우 설치형 (NSIS)
+            - `SellerBoostAI-Portable-2.0.0.exe` : 설치 없이 실행하는 포터블
+
+            실행하면 브라우저와 같은 화면이 PC 앱으로 열리고, 내 프로젝트는
+            `문서(Documents)/SellerBoostAI/Projects` 폴더에 저장됩니다.
+          files: desktop/dist/*.exe
+          fail_on_unmatched_files: false
