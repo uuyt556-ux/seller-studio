@@ -228,7 +228,7 @@
     };
   }
 
-  async function generate() {
+  async function generate(silent) {
     const input = readForm();
     if (!input.name) { SB.toast('상품명을 입력해 주세요.', 'err'); document.getElementById('d-name').focus(); return; }
     if (!input.price) { SB.toast('판매가를 입력해 주세요.', 'err'); document.getElementById('d-price').focus(); return; }
@@ -255,8 +255,9 @@
         : 'API 키가 없어 내장 샘플 생성기로 만들었습니다. 키를 등록하면 카피가 더 정교해집니다.';
       SB.toast('상세페이지가 완성됐습니다.', 'ok');
       document.getElementById('d-seo-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
-      /* v2.0: 내 프로젝트 보관함에 남긴다 */
+      /* v2.0: 내 프로젝트 보관함에 남긴다 (데모 자동 생성은 제외) */
       try {
+        if (silent) throw new Error('skip');
         document.dispatchEvent(new CustomEvent('sb:detail-done', {
           detail: {
             title: input.name || '상세페이지',
@@ -845,8 +846,8 @@
       D.photos = imgs.map(function (img, i) { return { name: 'sample' + (i + 1), dataUrl: U.imgToDataUrl(img), img: img }; });
       renderThumbs();
       SB.toast('샘플 상품과 사진을 채웠습니다.', 'ok');
-      if (autogen) generate();
-    }).catch(function () { if (autogen) generate(); });
+      if (autogen) generate(true);
+    }).catch(function () { if (autogen) generate(true); });
   }
 
   /* ================= 사진 ================= */
@@ -960,7 +961,7 @@
         try { renderSEO(); renderPreview(); } catch (e) {}
       }
       setTimeout(fitPreview, 80);
-      SB.toast('저장한 상세페이지를 열였습니다.', 'ok');
+      SB.toast('저장한 상세페이지를 열었습니다.', 'ok');
     },
     get data() { return D.data; }
   };
