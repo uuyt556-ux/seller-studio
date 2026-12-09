@@ -43,15 +43,10 @@
   SB.store = store;
 
   /* ---------- 이용권 ---------- */
-  // 운영자(원철프로그램연구소)가 발급하는 고정 코드
-  const FIXED_CODES = {
-    'WADIZ-2027-VIP':    { tier: 'VIP',      label: '와디즈 VIP · 평생',   days: 0 },
-    'WADIZ-2027-EARLY':  { tier: 'EARLY',    label: '와디즈 얼리버드 · 1년', days: 365 },
-    'WADIZ-2027-STD':    { tier: 'STANDARD', label: '와디즈 스탠다드 · 1년', days: 365 },
-    'WADIZ-2027-FAMILY': { tier: 'FAMILY',   label: '와디즈 패밀리 · 1년',   days: 365 },
-    'WADIZ-2027-BETA':   { tier: 'BETA',     label: '베타 테스터 · 90일',    days: 90 },
-    'WADIZ-2027-REVIEW': { tier: 'BETA',     label: '서포터 리뷰단 · 90일',  days: 90 }
-  };
+  // 고정 코드 표는 비워 둡니다. 이 파일은 공개되어 있어, 여기에 코드를 적으면
+  // 누구나 그대로 입력해 유료 등급을 무료로 열 수 있습니다(2026-12-08 실사 P0-1).
+  // 와디즈 발급 코드는 오픈 전에 서버 검증(Cloudflare Worker / Apps Script)으로 붙입니다.
+  const FIXED_CODES = {};
 
   // SB-XXXXXXXX-X 형식 코드의 체크 문자 검증 (Crockford Base32)
   const ALPHA = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
@@ -85,7 +80,7 @@
       }
       return { ok: false, msg: '코드가 올바르지 않습니다. 한 글자씩 다시 확인해 주세요.' };
     }
-    return { ok: false, msg: '등록되지 않은 코드입니다. WADIZ-2027-… 또는 SB-XXXXXXXX-X 형식을 확인해 주세요.' };
+    return { ok: false, msg: '등록되지 않은 코드입니다. 받으신 코드를 한 글자씩 다시 확인해 주세요.' };
   }
   SB.validateCode = validateCode;
 
